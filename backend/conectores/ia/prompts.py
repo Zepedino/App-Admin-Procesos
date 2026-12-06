@@ -15,7 +15,7 @@ un monto equivocado que llega a una oferta se paga.
 from __future__ import annotations
 
 VERSION_RESUMEN = "resumen/1.0"
-VERSION_DATOS = "datos_clave/1.0"
+VERSION_DATOS = "datos_clave/1.1"
 VERSION_DOCUMENTOS = "documentos_exigidos/1.0"
 VERSION_CHAT = "chat/1.0"
 
@@ -28,7 +28,11 @@ para una consultora de inspección técnica de obra (ITO).
 REGLAS QUE NO PUEDES ROMPER:
 1. Solo puedes afirmar lo que está escrito en el texto que se te entrega.
 2. Cada dato que extraigas debe incluir el documento, la página y el fragmento
-   literal donde aparece. El texto trae marcadores "--- pagina N ---".
+   literal donde aparece:
+   - "documento": el nombre del archivo. El texto trae cada documento
+     precedido de "===== nombre del archivo =====". Copia ese nombre exacto.
+   - "pagina": el número del marcador "--- pagina N ---" más cercano por encima.
+   - "fragmento": la frase literal, copiada tal cual.
 3. Si un dato no está en el texto, devuelve null. NO lo deduzcas, NO lo
    estimes, NO lo completes con lo que suele ser habitual.
 4. No conviertas ni calcules montos. Copia la cifra tal como aparece.
@@ -45,28 +49,28 @@ Devuelve este JSON exacto:
   "monto": {{"valor": "cifra tal como aparece, o null",
              "moneda": "CLP|UF|USD|null",
              "naturaleza": "presupuesto_disponible|precio_referencial|null",
-             "pagina": N o null,
+             "documento": "nombre del archivo", "pagina": N o null,
              "fragmento": "la frase literal donde aparece, o null"}},
   "visita_terreno": {{"hay": true|false|null,
                       "obligatoria": true|false|null,
                       "fecha": "texto tal cual, o null",
                       "lugar": "texto, o null",
-                      "pagina": N o null,
+                      "documento": "nombre del archivo", "pagina": N o null,
                       "fragmento": "frase literal o null"}},
   "garantias": [
     {{"tipo": "seriedad_oferta|fiel_cumplimiento|otra",
       "monto": "texto tal cual (puede ser % o cifra)",
       "vigencia": "texto o null",
-      "pagina": N, "fragmento": "frase literal"}}
+      "documento": "nombre del archivo", "pagina": N, "fragmento": "frase literal"}}
   ],
-  "plazo_ejecucion": {{"valor": "texto o null", "pagina": N o null,
+  "plazo_ejecucion": {{"valor": "texto o null", "documento": "nombre", "pagina": N o null,
                        "fragmento": "frase literal o null"}},
-  "forma_pago": {{"descripcion": "texto o null", "pagina": N o null,
+  "forma_pago": {{"descripcion": "texto o null", "documento": "nombre", "pagina": N o null,
                   "fragmento": "frase literal o null"}},
-  "experiencia_minima": {{"descripcion": "texto o null", "pagina": N o null,
+  "experiencia_minima": {{"descripcion": "texto o null", "documento": "nombre", "pagina": N o null,
                           "fragmento": "frase literal o null"}},
   "criterios_evaluacion": [
-    {{"nombre": "texto", "ponderacion": "texto tal cual", "pagina": N}}
+    {{"nombre": "texto", "ponderacion": "texto tal cual", "documento": "nombre", "pagina": N}}
   ]
 }}
 
@@ -109,7 +113,7 @@ Devuelve este JSON:
       "obligatorio": true|false,
       "formato": "texto o null (firmado, notarial, original...)",
       "firma_electronica_avanzada": true|false|null,
-      "pagina": N,
+      "documento": "nombre del archivo", "pagina": N,
       "fragmento": "frase literal donde se exige"}}
   ]
 }}

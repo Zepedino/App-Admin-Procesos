@@ -42,16 +42,74 @@ class ResultadoAnalisis:
         return self.error == ""
 
 
-def _contexto_documental(codigo: str) -> tuple[str, int]:
-    """Pide a quien tenga los documentos su texto. Devuelve (texto, cuantos).
+def _a_texto(valor) -> str | None:
+    """Normaliza lo que devuelve el modelo a texto.
 
-    Pasa por el catalogo del nucleo, no por un import de M2: este modulo no
-    sabe quien guarda los archivos, solo que alguien publica su texto.
+    El prompt pide una cadena, pero los modelos devuelven a veces una lista de
+    frases para el mismo campo. Guardar la lista tal cual revienta al escribir
+    en la base, y rechazar la respuesta entera por eso seria tirar un analisis
+    que por lo demas salio bien.
     """
+    if valor is None:
+        return None
+    if isinstance(valor, str):
+        return valor.strip() or None
+    if isinstance(valor, (list, tuple)):
+        partes = [_a_texto(v) for v in valor]
+        return " ".join(p for p in partes if p) or None
+    if isinstance(valor, dict):
+        return " ".join(str(v) for v in valor.values() if v) or None
+    return str(valor)
+
+
+def _a_lista(valor) -> list:
+    """Lo contrario: lo que deberia ser lista a veces llega como una cadena."""
+    if valor is None:
+        return []
+    if isinstance(valor, (list, tuple)):
+        return [str(v) for v in valor if v]
+    if isinstance(valor, str):
+        return [valor] if valor.strip() else []
+    return [str(valor)]
+
+
+def _nombres_de(adjuntos: list) -> str:
+    """Texto minimo para que el modelo pueda citar un PDF que va adjunto."""
+    if not adjuntos:
+        return ""
+    lineas = ["Documentos adjuntos (escaneados, léelos directamente):"]
+    lineas += [f"===== {a.nombre} =====" for a in adjuntos]
+    return chr(10).join(lineas)
+
+
+def _contexto_documental(codigo: str) -> tuple[str, int, list]:
+    """Pide a quien tenga los documentos su texto y sus escaneados.
+
+    Devuelve (texto, cuantos_con_texto, adjuntos). Pasa por el catalogo del
+    nucleo, no por un import de M2: este modulo no sabe quien guarda los
+    archivos, solo que alguien publica su contenido.
+
+    Los escaneados van como ArchivoAdjunto: no tienen texto que extraer, pero
+    el modelo los lee. Solo se incluyen si NO hay texto, porque mandar PDF
+    cuesta decenas de veces mas tokens que el mismo contenido en texto.
+    """
+    from backend.conectores.ia.base import ArchivoAdjunto
+
     ficha = buscar("documentos_texto", codigo)
     if ficha is None:
-        return "", 0
-    return ficha.datos.get("texto", ""), int(ficha.datos.get("documentos", 0))
+        return "", 0, []
+
+    texto = ficha.datos.get("texto", "")
+    con_texto = int(ficha.datos.get("documentos", 0))
+    adjuntos = []
+
+    if not texto.strip():
+        # Solo entonces vale la pena pagar el PDF: sin esto, unas bases
+        # escaneadas no se podrian analizar en absoluto.
+        for e in (ficha.datos.get("escaneados") or [])[:5]:
+            adjuntos.append(ArchivoAdjunto(nombre=e["nombre"], datos=e["datos"]))
+
+    return texto, con_texto, adjuntos
 
 
 # --- Analisis ----------------------------------------------------------------
@@ -66,7 +124,7 @@ def analizar(s: Session, codigo: str) -> ResultadoAnalisis:
     del modelo.
     """
     codigo = codigo.strip().upper()
-    texto, n_docs = _contexto_documental(codigo)
+    texto, n_docs, adjuntos = _contexto_documental(codigo)
 
     analisis = s.execute(
         select(Analisis).where(Analisis.licitacion_codigo == codigo)
@@ -79,7 +137,7 @@ def analizar(s: Session, codigo: str) -> ResultadoAnalisis:
     analisis.documentos_usados = n_docs
     analisis.palabras_enviadas = len(texto.split())
 
-    if not texto.strip():
+    if not texto.strip() and not adjuntos:
         analisis.estado = EstadoAnalisis.SIN_TEXTO
         analisis.error = (
             "No hay texto que leer. Carga las bases en Documentos; si el PDF "
@@ -100,7 +158,12 @@ def analizar(s: Session, codigo: str) -> ResultadoAnalisis:
 
     try:
         datos_ia = llm.analizar(SolicitudAnalisis(
-            tarea="datos_clave", texto=texto, origen=origen, referencia=codigo))
+            tarea="datos_clave",
+            # Los nombres van en el texto aunque el contenido vaya adjunto:
+            # sin ellos el modelo no sabe como se llama el PDF que esta
+            # leyendo y no puede citarlo.
+            texto=texto or _nombres_de(adjuntos),
+            origen=origen, referencia=codigo, adjuntos=adjuntos))
     except DatoSensibleBloqueado as exc:
         analisis.estado = EstadoAnalisis.ERROR
         analisis.error = f"Bloqueado por seguridad: {exc}"
@@ -124,16 +187,17 @@ def analizar(s: Session, codigo: str) -> ResultadoAnalisis:
     # Resumen: si falla, los datos clave ya estan guardados y siguen sirviendo.
     try:
         resumen_ia = llm.analizar(SolicitudAnalisis(
-            tarea="resumen", texto=texto, origen=origen, referencia=codigo))
+            tarea="resumen", texto=texto, origen=origen, referencia=codigo,
+            adjuntos=adjuntos))
         if resumen_ia.ok:
             from backend.conectores.ia.gemini import ProveedorGemini
 
             bloque = ProveedorGemini.extraer_json(resumen_ia.texto_libre) or {}
             if isinstance(bloque, dict):
-                analisis.objeto = bloque.get("objeto")
-                analisis.resumen = bloque.get("resumen")
-                analisis.puntos_atencion = bloque.get("puntos_atencion") or []
-                analisis.a_favor = bloque.get("a_favor") or []
+                analisis.objeto = _a_texto(bloque.get("objeto"))
+                analisis.resumen = _a_texto(bloque.get("resumen"))
+                analisis.puntos_atencion = _a_lista(bloque.get("puntos_atencion"))
+                analisis.a_favor = _a_lista(bloque.get("a_favor"))
     except Exception:
         log.exception("el resumen fallo; los datos clave se conservan",
                       extra={"codigo": codigo})
@@ -175,14 +239,15 @@ def _guardar_datos(s: Session, codigo: str, analisis: Analisis, salida: str) -> 
 
     def agregar(tipo: TipoDato, etiqueta: str, valor, fuente: dict, detalle=None):
         nonlocal creados
-        if valor in (None, "", [], {}):
+        valor = _a_texto(valor)
+        if not valor:
             return
         s.add(DatoExtraido(
             licitacion_codigo=codigo,
             analisis_id=analisis.id,
             tipo=tipo,
             etiqueta=etiqueta,
-            valor=str(valor),
+            valor=valor,
             detalle=detalle,
             documento=(fuente or {}).get("documento"),
             pagina=(fuente or {}).get("pagina"),
@@ -295,7 +360,7 @@ def preguntar(s: Session, codigo: str, pregunta: str) -> MensajeChat:
         mensaje.error = "La pregunta está vacía."
         return mensaje
 
-    texto, n_docs = _contexto_documental(codigo)
+    texto, n_docs, _ = _contexto_documental(codigo)
     mensaje.documentos_usados = n_docs
 
     if not texto.strip():

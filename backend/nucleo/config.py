@@ -125,7 +125,9 @@ class ConfigGemini(BaseSettings):
     model_config = _opciones("GEMINI_")
 
     api_key: str = ""
-    modelo: str = "gemini-2.5-flash"
+    #: Google retira modelos sin previo aviso y devuelve 404 a los viejos.
+    #: Verificado contra la API: este responde con clave gratuita.
+    modelo: str = "gemini-3.5-flash-lite"
 
 
 class ConfigStorage(BaseSettings):

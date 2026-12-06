@@ -20,6 +20,8 @@ def _texto_de_licitacion(codigo: str) -> FichaResumen | None:
     documento salio un dato, M3 no podria mostrar su fuente, que es justo lo
     que exige la regla dura numero 3.
     """
+    from backend.conectores.archivos import obtener_storage
+    from backend.modulos.m2_documentos.models import EstadoTexto
     from backend.modulos.m2_documentos.services import anexos_de, texto_completo
     from backend.nucleo.db import sesion
 
@@ -27,6 +29,20 @@ def _texto_de_licitacion(codigo: str) -> FichaResumen | None:
         anexos = anexos_de(s, codigo)
         texto = texto_completo(s, codigo)
         con_texto = sum(1 for a in anexos if a.tiene_texto)
+
+        # Los escaneados no tienen texto que dar, pero el modelo puede leerlos
+        # si se le mandan como PDF. Se publican aparte para que quien analice
+        # decida: el texto es barato, el PDF cuesta muchos mas tokens.
+        escaneados = []
+        almacen = obtener_storage()
+        for a in anexos:
+            if a.estado_texto != EstadoTexto.SIN_TEXTO:
+                continue
+            try:
+                escaneados.append({"nombre": a.nombre, "datos": almacen.leer(a.ruta)})
+            except Exception:
+                log.exception("no se pudo leer un escaneado",
+                              extra={"anexo": a.nombre[:50]})
 
     return FichaResumen(
         clave=codigo.strip().upper(),
@@ -38,6 +54,7 @@ def _texto_de_licitacion(codigo: str) -> FichaResumen | None:
             "documentos": con_texto,
             "total": len(anexos),
             "palabras": len(texto.split()),
+            "escaneados": escaneados,
         },
     )
 

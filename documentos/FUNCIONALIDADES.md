@@ -1,0 +1,209 @@
+# Qué hace el sistema hoy
+
+Entregable de avance. Aquí solo está **lo que funciona y se puede mostrar**: cada
+punto se ha ejecutado contra la API real de Mercado Público, contra documentos
+reales y contra Gemini. Lo que falta se dice al final, con el mismo detalle.
+
+---
+
+## El problema que resuelve
+
+Una consultora de inspección técnica de obra que trabaja para el SERVIU tenía
+todo el ciclo de una licitación repartido entre el portal de Mercado Público,
+correos, planillas y la memoria de las personas. El sistema lo reúne en un solo
+lugar: una licitación entra por el radar y sale como contrato, sin volver a
+digitarse en ningún punto.
+
+---
+
+## 1. Radar: encuentra las licitaciones que importan
+
+Sincroniza Mercado Público todos los días y filtra lo que calza con el perfil
+de la consultora.
+
+| Qué hace | Detalle |
+|---|---|
+| Sincronización nocturna | 23:15, dentro de la ventana 22:00–07:00 que exige ChileCompra |
+| Refresco de lo que cierra pronto | Cada 4 horas para lo que cierra en menos de 72 h |
+| Vigilancia dirigida de organismos | Consulta a los 13 SERVIU cada mañana por su código |
+| Aviso de cierres inminentes | Diario, para lo que cierra en menos de 48 h |
+| Detección de adendas | Si cambia la fecha de cierre, el monto o el estado, queda el antes y el después |
+| Descarte con motivo tipificado | Once motivos, obligatorios; «Otro» exige explicación escrita |
+| Lista negra de organismos | Un organismo excluido entra ya descartado, con el motivo registrado |
+
+### El valor agregado, con números
+
+**En 8.132 licitaciones de 7 días hábiles, el filtro por palabras clave capturó
+cero licitaciones del SERVIU**, que es el cliente principal. No porque no las
+hubiera: el SERVIU las titula *«Fiscalización Técnica de Obras» (FTO)*, no
+*«inspección técnica»*. Se perdían 11 del rubro exacto, incluidas varias de los
+programas DS49 y DS27.
+
+Hay un segundo problema que las palabras no resuelven: el listado diario de la
+API **no dice de qué organismo es cada licitación**, y el SERVIU publica
+licitaciones llamadas solo `LP 110-2026`. Ningún filtro de texto las encontraría.
+
+**La vigilancia dirigida lo cierra:** se consulta a cada organismo por su
+código y devuelve todo lo que tenga abierto, se llame como se llame. Trajo **40
+licitaciones del SERVIU** que antes eran invisibles, a un coste de 13 llamadas
+de las 10.000 diarias.
+
+> Detalle que costó encontrarlas: de los 13 SERVIU, **solo uno** se llama
+> «SERVIU» en el catálogo de ChileCompra. Los otros doce figuran como «SERVICIO
+> DE VIVIENDA Y URBANIZACIÓN». Buscar la sigla encontraba uno de trece.
+
+---
+
+## 2. Documentos: las bases dentro del sistema
+
+| Qué hace | Detalle |
+|---|---|
+| Carga múltiple | Arrastrar y soltar varios archivos a la vez |
+| Versionado por huella SHA-256 | El mismo contenido no duplica |
+| **Detección de adendas** | Si un archivo cambia de contenido, se guarda como versión nueva y se marca en rojo |
+| Clasificación automática | Bases administrativas, técnicas, formularios, anexos, resoluciones |
+| Extracción de texto | De PDF, con el número de página de cada fragmento |
+| Distingue escaneado de error | Un PDF que es una foto no es un archivo roto |
+| Descarga y vista del texto | Cada archivo se abre, y su texto se puede revisar |
+
+### El valor agregado
+
+Volver a subir las bases cuando se acerca el cierre **detecta automáticamente si
+el organismo publicó una adenda**. Es lo que evita preparar una oferta contra una
+versión vieja del pliego.
+
+El texto se guarda con marcadores de página. No es cosmético: es lo que permite
+que un dato extraído por IA pueda citar *dónde* lo leyó.
+
+---
+
+## 3. Análisis con IA: saca lo que la API no da
+
+Lee las bases cargadas y extrae lo que no viene en Mercado Público.
+
+| Dato que extrae | Por qué hace falta |
+|---|---|
+| **Monto y su naturaleza** | **El 69 % de las licitaciones no trae monto en la API** (94 de 136 medidas) |
+| **Visita a terreno y si es obligatoria** | El campo existe en la API y viene vacío **siempre**, en las 136 |
+| Garantías, con porcentaje y vigencia | Solo están en las bases |
+| Plazo de ejecución, forma de pago | Idem |
+| Experiencia mínima exigida | Idem |
+| Criterios de evaluación y ponderadores | Idem |
+
+### Cada dato lleva su fuente
+
+Esto es lo que separa un asistente útil de uno peligroso. El sistema guarda, por
+cada dato:
+
+- el **nombre del archivo** de donde salió,
+- la **página**,
+- el **fragmento literal**.
+
+Ejemplo real extraído por el sistema:
+
+```
+Monto                          = $48.500.000.-
+  fuente: 02 Bases Administrativas Especiales EX-SAAM.pdf, p. 1
+  cita  : «El monto maximo disponible es de $48.500.000.- (cuarenta y ocho…»
+
+Visita a terreno (OBLIGATORIA) = 12 de diciembre de 2026 a las 10:00 horas
+  fuente: 02 Bases Administrativas Especiales EX-SAAM.pdf, p. 2
+
+Garantía fiel cumplimiento     = 5%  (vigencia 24 meses)
+  fuente: 02 Bases Administrativas Especiales EX-SAAM.pdf, p. 2
+```
+
+Si el modelo afirma algo **sin decir de dónde**, el dato aparece marcado en rojo
+como *«sin fuente»*, porque no se puede ir a comprobarlo. Y cualquier dato se
+puede corregir a mano: la corrección queda registrada con quién y cuándo, y el
+dato deja de marcarse como generado por IA.
+
+### Lee también las bases escaneadas
+
+Muchas bases son fotos del documento, sin texto que extraer. El sistema las
+envía al modelo como archivo y **las lee igual**. Comprobado con un PDF sin nada
+de texto extraíble: sacó el monto (`$72.300.000.-`) y la garantía (`UF 200`).
+
+Resuelve el problema del OCR sin instalar ni mantener un motor aparte. Solo se
+usa esta vía cuando no hay texto, porque consume muchos más recursos.
+
+---
+
+## 4. Chat sobre una licitación
+
+Se elige una licitación y se le pregunta en lenguaje normal. Responde **solo con
+los documentos cargados** y cita documento y página.
+
+Respuestas reales del sistema:
+
+> **P:** ¿Cuánto es la garantía de fiel cumplimiento y qué vigencia tiene?
+> **R:** La garantía de fiel cumplimiento es del 5% del valor total del contrato,
+> con una vigencia de 24 meses *(02 Bases Administrativas Especiales EX-SAAM.pdf, p. 2)*.
+
+> **P:** ¿Cuál es el plazo para entregar el informe final?
+> **R:** No encuentro eso en los documentos cargados.
+
+**La segunda respuesta es la importante.** Un chat que rellena los huecos con lo
+que suele pasar en otras licitaciones es peor que no tener chat: aquí lo que se
+responde se usa para decidir una oferta. El sistema está construido para admitir
+que no sabe.
+
+---
+
+## 5. Procesos documentados
+
+El problema de origen del levantamiento era que los procesos no estaban escritos.
+
+- Cada módulo lleva su procedimiento escrito **junto al código**, y el sistema lo
+  publica dentro de la aplicación, en la pantalla donde se usa.
+- Cada estado del ciclo de vida tiene responsable y plazo.
+- La «revisión de los viernes» es una pantalla con los pendientes vencidos de
+  todo el sistema, y deja registro de quién la hizo.
+
+---
+
+## 6. Lo que protege al usuario
+
+| Protección | Cómo funciona |
+|---|---|
+| **Cuota de la API** | 10.000 llamadas/día contadas y guardadas; al 80 % el sistema degrada y avisa una vez |
+| **Ritmo de llamadas** | 3 segundos entre llamadas. Medido: con menos, el 85 % recibía error y había que reintentar |
+| **Ventana horaria** | Las cargas masivas solo corren entre 22:00 y 07:00 |
+| **Secretos** | Claves y tickets solo por configuración, nunca en el repositorio |
+| **Datos personales** | Al exportar datos de ejemplo se eliminan nombres de funcionarios y RUT de personas |
+| **Solo documentos públicos a la IA** | Una comprobación automática corta el envío si detecta RUT de personas o remuneraciones |
+| **Auditoría** | Quién cambió qué, con énfasis en montos y estados |
+| **Ningún proceso falla en silencio** | Reintenta, registra y avisa |
+
+---
+
+## Cómo se usa
+
+**Doble clic en `Iniciar aplicacion.bat`.** El lanzador prepara el entorno,
+instala lo necesario, crea la base de datos, carga 134 licitaciones reales de
+ejemplo y abre el navegador. La primera vez tarda uno o dos minutos; después,
+cinco segundos.
+
+No hace falta escribir ningún comando.
+
+---
+
+## Estado de construcción
+
+**Operativo:** radar, documentos, análisis con IA, chat, procesos documentados.
+**132 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
+
+**Lo que falta, y por qué:**
+
+| Pendiente | Qué lo bloquea |
+|---|---|
+| Puntaje automático go/no-go | Hacen falta los criterios reales de postulación de la gerencia |
+| Plan de puesta en marcha al ganar | Hace falta saber qué se hace hoy en los primeros 10 días |
+| Flujo de caja y estados de pago | Hace falta aclarar si SERVIU y Servicio de Salud son dos clientes |
+| Descarga automática de anexos | El portal exige un navegador; falta decidir si los términos de uso lo permiten |
+| Registro de multas | Siguiente fase |
+| Control de acceso por usuario | La matriz de permisos existe y está probada; falta el inicio de sesión |
+
+Las cuatro primeras **no son problemas técnicos**: son decisiones de negocio que
+hay que tomar antes de programarlas. Construirlas sin esa información daría un
+sistema que no se usa.

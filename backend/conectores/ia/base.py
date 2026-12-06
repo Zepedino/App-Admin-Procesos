@@ -160,6 +160,24 @@ class ResultadoIA:
 
 
 @dataclass(slots=True)
+class ArchivoAdjunto:
+    """Un archivo que se manda al modelo tal cual, sin extraerle el texto.
+
+    Se usa SOLO para los PDF escaneados, donde no hay texto que extraer. El
+    modelo los lee igual (hace OCR por su cuenta), lo que evita montar un
+    Tesseract aparte.
+
+    No es el camino por defecto porque sale caro: un PDF de 1,4 KB gasto 563
+    tokens en la prueba, frente a la veintena que cuesta el mismo contenido en
+    texto plano. Con cuota gratuita, mandarlo todo asi la agota enseguida.
+    """
+
+    nombre: str
+    datos: bytes
+    mime: str = "application/pdf"
+
+
+@dataclass(slots=True)
 class SolicitudAnalisis:
     """Lo que se le pide al modelo."""
 
@@ -168,6 +186,8 @@ class SolicitudAnalisis:
     origen: OrigenDocumento
     referencia: str = ""         # código de licitación / nombre del anexo
     contexto: dict[str, Any] = field(default_factory=dict)
+    #: Archivos que van tal cual (PDF escaneados). Ver ArchivoAdjunto.
+    adjuntos: list[ArchivoAdjunto] = field(default_factory=list)
 
 
 class LLMProvider(ABC):

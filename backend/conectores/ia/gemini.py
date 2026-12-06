@@ -75,7 +75,9 @@ class ProveedorGemini(LLMProvider):
             time.sleep(minimo - transcurrido)
         self._ultima_llamada = time.monotonic()
 
-    def _pedir(self, prompt: str, *, json_esperado: bool = False) -> tuple[str, dict]:
+    def _pedir(
+        self, prompt: str, *, json_esperado: bool = False, adjuntos=None
+    ) -> tuple[str, dict]:
         """Una llamada al modelo. Devuelve (texto, metadatos).
 
         Lanza RuntimeError con un mensaje legible: quien llama lo convierte en
@@ -87,8 +89,20 @@ class ProveedorGemini(LLMProvider):
                 "Se retoma mañana."
             )
 
+        import base64
+
+        partes: list[dict[str, Any]] = []
+        for a in adjuntos or []:
+            partes.append({
+                "inline_data": {
+                    "mime_type": a.mime,
+                    "data": base64.b64encode(a.datos).decode(),
+                }
+            })
+        partes.append({"text": prompt})
+
         cuerpo: dict[str, Any] = {
-            "contents": [{"parts": [{"text": prompt}]}],
+            "contents": [{"parts": partes}],
             "generationConfig": {
                 # Temperatura baja: esto extrae datos de un documento, no
                 # escribe prosa. La creatividad aqui se llama inventarse cifras.
@@ -133,6 +147,18 @@ class ProveedorGemini(LLMProvider):
                     "Gemini denego el acceso (403). Revisa que la clave este "
                     "activa y que la API de Generative Language este habilitada."
                 )
+            if r.status_code == 404:
+                # Google retira modelos sin aviso: el mensaje tiene que decir
+                # que hacer, no solo que fallo.
+                detalle = ""
+                try:
+                    detalle = r.json().get("error", {}).get("message", "")
+                except Exception:
+                    detalle = r.text[:200]
+                raise RuntimeError(
+                    f"El modelo '{self._modelo}' ya no esta disponible. "
+                    f"Cambia GEMINI_MODELO en .env. {detalle[:220]}"
+                )
             if r.status_code >= 400:
                 raise RuntimeError(f"Gemini respondio HTTP {r.status_code}: {r.text[:200]}")
 
@@ -166,7 +192,9 @@ class ProveedorGemini(LLMProvider):
         prompt = construir_prompt(solicitud.tarea, texto, solicitud.referencia)
 
         try:
-            salida, meta = self._pedir(prompt, json_esperado=True)
+            salida, meta = self._pedir(
+                prompt, json_esperado=True, adjuntos=solicitud.adjuntos
+            )
         except RuntimeError as exc:
             log.warning("gemini: analisis fallido", extra={"tarea": solicitud.tarea})
             return ResultadoIA(modelo=self._modelo, error=str(exc))
