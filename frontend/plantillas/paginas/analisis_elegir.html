@@ -1,0 +1,100 @@
+{% extends "base/base.html" %}
+
+{% block subtitulo %}
+  <p class="suave">
+    Elige una licitación para analizar sus bases o preguntarle al chat. Solo
+    aparecen las que tienen documentos cargados: sin bases que leer, el análisis
+    y el chat no pueden decir nada.
+  </p>
+{% endblock %}
+
+{% block contenido %}
+
+  {% if not llm.disponible %}
+    <div class="aviso atencion">
+      <span class="icono">!</span>
+      <div>
+        <strong>La IA no está configurada.</strong>
+        Puedes cargar documentos y leer su texto, pero el análisis y el chat
+        necesitan una clave de Gemini en <code>GEMINI_API_KEY</code> dentro de
+        <code>.env</code>, y <code>LLM_PROVIDER=gemini</code>.
+      </div>
+    </div>
+  {% else %}
+    <div class="aviso info">
+      <span class="icono">i</span>
+      <div>
+        IA activa — <strong>{{ llm.modelo }}</strong>.
+        {{ llm.usadas_hoy }} de {{ llm.tope_dia }} consultas usadas hoy.
+        Solo se envían las bases y anexos públicos del portal.
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="tarjeta">
+    <form method="get" class="fila">
+      <div>
+        <label for="q">Buscar licitación</label>
+        <input type="search" name="q" id="q" value="{{ q }}"
+               placeholder="código o nombre">
+      </div>
+      <div class="estrecho"><button class="boton principal" type="submit">Buscar</button></div>
+    </form>
+  </div>
+
+  <div class="tarjeta">
+    <div class="entre">
+      <h2 class="mb0">{{ filas|length }} licitación(es) con documentos</h2>
+      <a class="pequeno" href="/radar/licitaciones">Ver todas las licitaciones</a>
+    </div>
+
+    {% if filas %}
+      <div class="tabla-envoltura mt">
+        <table>
+          <thead><tr>
+            <th>Código</th><th>Nombre</th><th>Organismo</th>
+            <th class="num">Docs</th><th>Análisis</th><th></th>
+          </tr></thead>
+          <tbody>
+            {% for f in filas %}
+              <tr>
+                <td class="ajustado mono">
+                  <a href="/analisis/{{ f.codigo }}">{{ f.codigo }}</a>
+                </td>
+                <td>{{ f.titulo|truncate(62) }}</td>
+                <td class="pequeno">{{ f.organismo|default('—', true)|truncate(32) }}</td>
+                <td class="num ajustado">
+                  {{ f.documentos }}
+                  {% if f.con_texto < f.documentos %}
+                    <span class="pequeno tenue" title="con texto leído">({{ f.con_texto }} leídos)</span>
+                  {% endif %}
+                </td>
+                <td class="ajustado">
+                  {% if f.analisis and f.analisis.estado == 'listo' %}
+                    <span class="etiqueta ok">analizado</span>
+                  {% elif f.analisis and f.analisis.estado == 'error' %}
+                    <span class="etiqueta critico" title="{{ f.analisis.error }}">error</span>
+                  {% elif f.analisis and f.analisis.estado == 'en_curso' %}
+                    <span class="etiqueta atencion">analizando…</span>
+                  {% else %}
+                    <span class="pequeno tenue">sin analizar</span>
+                  {% endif %}
+                </td>
+                <td class="ajustado">
+                  <a class="boton pequeno principal" href="/analisis/{{ f.codigo }}">
+                    Abrir</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="vacio">
+        Todavía no hay licitaciones con documentos.
+        Abre una licitación, entra en <strong>Documentos</strong> y carga sus bases.
+      </div>
+    {% endif %}
+  </div>
+
+{% endblock %}

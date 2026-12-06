@@ -191,6 +191,26 @@ class LLMProvider(ABC):
         )
         return self._analizar(solicitud)
 
+    def conversar_sobre(
+        self, pregunta: str, contexto: str, origen: OrigenDocumento,
+        *, referencia: str = "",
+    ) -> ResultadoIA:
+        """Punto de entrada del chat. Aplica la guarda igual que `analizar`.
+
+        Es concreto por el mismo motivo: el chat recibe el texto de los
+        documentos, y ese texto tiene que pasar por la misma comprobación que
+        cualquier otro envío al modelo. Una puerta de atrás sin guarda sería
+        justo por donde se colarían los datos que no deben salir.
+        """
+        verificar_documento_publico(contexto, origen, referencia=referencia)
+        return self.conversar(pregunta, contexto, referencia=referencia)
+
+    def conversar(self, pregunta: str, contexto: str, *, referencia: str = "") -> ResultadoIA:
+        """Responde una pregunta sobre un contexto. Implementación opcional."""
+        return ResultadoIA(
+            error="Este proveedor de IA no admite conversación."
+        )
+
     @abstractmethod
     def _analizar(self, solicitud: SolicitudAnalisis) -> ResultadoIA:
         """Implementación concreta. Nunca se llama directamente desde el negocio."""

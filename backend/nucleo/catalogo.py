@@ -80,10 +80,40 @@ def buscar(entidad: str, clave: str) -> FichaResumen | None:
         return None
 
 
+#: Devuelve TODAS las fichas de una entidad. Para pantallas que listan.
+Listador = Callable[[], list[FichaResumen]]
+
+_listadores: dict[str, Listador] = {}
+
+
+def registrar_listador(entidad: str, listador: Listador) -> None:
+    """Publica como enumerar una entidad entera.
+
+    Hace falta aparte de `buscar` porque una pantalla que ofrece "elige una
+    licitacion con documentos" necesita la lista, y pedirla una por una
+    exigiria conocer de antemano las claves, que es justo lo que no se sabe.
+    """
+    _listadores[entidad] = listador
+    log.debug("listador registrado", extra={"entidad": entidad})
+
+
+def listar(entidad: str) -> list[FichaResumen]:
+    """Enumera una entidad. Lista vacia si nadie la publica."""
+    listador = _listadores.get(entidad)
+    if listador is None:
+        return []
+    try:
+        return listador()
+    except Exception:
+        log.exception("el listador fallo", extra={"entidad": entidad})
+        return []
+
+
 def entidades_publicadas() -> list[str]:
-    return sorted(_buscadores)
+    return sorted(set(_buscadores) | set(_listadores))
 
 
 def limpiar() -> None:
     """Solo para tests."""
     _buscadores.clear()
+    _listadores.clear()

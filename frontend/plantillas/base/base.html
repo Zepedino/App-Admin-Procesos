@@ -33,6 +33,10 @@
       <a href="/radar/organismos" class="{{ 'activo' if '/radar/organismos' in ruta_actual }}">Organismos</a>
       <a href="/radar/sincronizaciones" class="{{ 'activo' if '/radar/sincronizaciones' in ruta_actual }}">Sincronizaciones</a>
 
+      <div class="nav-grupo">Documentos e IA</div>
+      <a href="/analisis/" class="{{ 'activo' if ruta_actual.startswith('/analisis') }}">
+        Análisis y chat</a>
+
       <div class="nav-grupo">Procesos (M0)</div>
       <a href="/procesos/" class="{{ 'activo' if ruta_actual == '/procesos/' }}">Procedimientos</a>
       <a href="/procesos/revision-semanal" class="{{ 'activo' if 'revision-semanal' in ruta_actual }}">Revisión semanal</a>

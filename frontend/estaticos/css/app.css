@@ -365,3 +365,34 @@ textarea { min-height: 90px; resize: vertical; font-family: var(--mono); font-si
   background: var(--superficie-2); border: 1px solid var(--borde);
   border-radius: var(--radio-sm); padding: 1rem;
 }
+
+/* ── Chat sobre la licitación (M3) ────────────────────────────────────────── */
+
+.conversacion { display: flex; flex-direction: column; gap: 1rem;
+  max-height: 55vh; overflow-y: auto; padding-right: .3rem; }
+.turno { display: flex; flex-direction: column; gap: .35rem; }
+
+.pregunta {
+  align-self: flex-end; max-width: 80%;
+  background: var(--acento-suave); color: var(--acento-fuerte);
+  border: 1px solid var(--acento);
+  padding: .5rem .8rem; border-radius: var(--radio);
+  font-size: .9rem; font-weight: 500;
+}
+.respuesta {
+  background: var(--superficie-2); border: 1px solid var(--borde);
+  padding: .7rem .9rem; border-radius: var(--radio);
+  font-size: .9rem; white-space: pre-wrap; line-height: 1.6;
+}
+/* Un error del modelo no puede parecer una respuesta: quien lea en diagonal
+   tiene que ver que esto NO es lo que dicen las bases. */
+.respuesta.error-chat {
+  background: var(--critico-suave); border-color: var(--critico);
+  color: var(--critico);
+}
+.meta-turno { font-size: .72rem; color: var(--texto-tenue);
+  display: flex; gap: .4rem; align-items: center; }
+
+/* El botón de corregir despliega su formulario sin cambiar de página. */
+details > summary { cursor: pointer; list-style: none; display: inline-block; }
+details > summary::-webkit-details-marker { display: none; }

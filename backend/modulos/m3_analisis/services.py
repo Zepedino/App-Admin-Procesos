@@ -1,0 +1,350 @@
+"""Servicios de M3 - analisis de bases y conversacion.
+
+El texto de los documentos lo entrega M2, pero este modulo no importa a M2:
+lo pide al nucleo por el catalogo. Es la misma inversion de siempre, y lo que
+permite que M3 funcione aunque M2 cambie por dentro.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from backend.conectores.ia import OrigenDocumento, obtener_llm
+from backend.modulos.m3_analisis.models import (
+    Analisis,
+    DatoExtraido,
+    EstadoAnalisis,
+    MensajeChat,
+    TipoDato,
+)
+from backend.nucleo.auditoria import registrar
+from backend.nucleo.catalogo import buscar
+from backend.nucleo.contexto import actor_o_sistema
+from backend.nucleo.errors import DatoSensibleBloqueado
+from backend.nucleo.eventos import BUS, Eventos
+from backend.nucleo.logging import obtener_logger
+from backend.nucleo.modelo_base import ahora_utc
+
+log = obtener_logger(__name__)
+
+
+@dataclass
+class ResultadoAnalisis:
+    analisis: Analisis | None = None
+    datos: int = 0
+    error: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.error == ""
+
+
+def _contexto_documental(codigo: str) -> tuple[str, int]:
+    """Pide a quien tenga los documentos su texto. Devuelve (texto, cuantos).
+
+    Pasa por el catalogo del nucleo, no por un import de M2: este modulo no
+    sabe quien guarda los archivos, solo que alguien publica su texto.
+    """
+    ficha = buscar("documentos_texto", codigo)
+    if ficha is None:
+        return "", 0
+    return ficha.datos.get("texto", ""), int(ficha.datos.get("documentos", 0))
+
+
+# --- Analisis ----------------------------------------------------------------
+
+
+def analizar(s: Session, codigo: str) -> ResultadoAnalisis:
+    """Lee las bases y extrae los datos que la API no entrega.
+
+    Gasta dos llamadas al modelo: una para los datos clave y otra para el
+    resumen. Se podrian juntar, pero separarlas hace que un fallo en una no
+    tire la otra, y que el prompt de cada tarea quepa entero en la atencion
+    del modelo.
+    """
+    codigo = codigo.strip().upper()
+    texto, n_docs = _contexto_documental(codigo)
+
+    analisis = s.execute(
+        select(Analisis).where(Analisis.licitacion_codigo == codigo)
+    ).scalar_one_or_none()
+    if analisis is None:
+        analisis = Analisis(licitacion_codigo=codigo)
+        s.add(analisis)
+
+    analisis.ejecutado_en = ahora_utc()
+    analisis.documentos_usados = n_docs
+    analisis.palabras_enviadas = len(texto.split())
+
+    if not texto.strip():
+        analisis.estado = EstadoAnalisis.SIN_TEXTO
+        analisis.error = (
+            "No hay texto que leer. Carga las bases en Documentos; si el PDF "
+            "está escaneado hace falta OCR, que todavía no está conectado."
+        )
+        s.flush()
+        return ResultadoAnalisis(analisis=analisis, error=analisis.error)
+
+    llm = obtener_llm()
+    analisis.estado = EstadoAnalisis.EN_CURSO
+    s.flush()
+
+    from backend.conectores.ia.base import SolicitudAnalisis
+
+    # Las bases son documentos publicos: cumplen la regla dura 1. La guarda de
+    # `analizar()` lo comprueba igualmente antes de enviar nada.
+    origen = OrigenDocumento.PORTAL_PUBLICO
+
+    try:
+        datos_ia = llm.analizar(SolicitudAnalisis(
+            tarea="datos_clave", texto=texto, origen=origen, referencia=codigo))
+    except DatoSensibleBloqueado as exc:
+        analisis.estado = EstadoAnalisis.ERROR
+        analisis.error = f"Bloqueado por seguridad: {exc}"
+        s.flush()
+        log.error("analisis bloqueado por datos sensibles", extra={"codigo": codigo})
+        return ResultadoAnalisis(analisis=analisis, error=analisis.error)
+
+    if not datos_ia.ok:
+        analisis.estado = EstadoAnalisis.ERROR
+        analisis.error = datos_ia.error
+        s.flush()
+        return ResultadoAnalisis(analisis=analisis, error=datos_ia.error)
+
+    analisis.modelo = datos_ia.modelo
+    analisis.prompt_version = datos_ia.prompt_version
+    analisis.tokens_entrada = datos_ia.tokens_entrada
+    analisis.tokens_salida = datos_ia.tokens_salida
+
+    cuantos = _guardar_datos(s, codigo, analisis, datos_ia.texto_libre)
+
+    # Resumen: si falla, los datos clave ya estan guardados y siguen sirviendo.
+    try:
+        resumen_ia = llm.analizar(SolicitudAnalisis(
+            tarea="resumen", texto=texto, origen=origen, referencia=codigo))
+        if resumen_ia.ok:
+            from backend.conectores.ia.gemini import ProveedorGemini
+
+            bloque = ProveedorGemini.extraer_json(resumen_ia.texto_libre) or {}
+            if isinstance(bloque, dict):
+                analisis.objeto = bloque.get("objeto")
+                analisis.resumen = bloque.get("resumen")
+                analisis.puntos_atencion = bloque.get("puntos_atencion") or []
+                analisis.a_favor = bloque.get("a_favor") or []
+    except Exception:
+        log.exception("el resumen fallo; los datos clave se conservan",
+                      extra={"codigo": codigo})
+
+    analisis.estado = EstadoAnalisis.LISTO
+    analisis.error = None
+    s.flush()
+
+    registrar(
+        s, accion="analizar", entidad="Licitacion", entidad_id=codigo,
+        valor_nuevo=f"{cuantos} datos extraidos",
+        motivo=f"analisis con {analisis.modelo} ({analisis.prompt_version})",
+        modulo="m3_analisis",
+    )
+    BUS.emitir(Eventos.ANALISIS_IA_COMPLETADO, origen="m3_analisis",
+               codigo=codigo, datos=cuantos)
+    log.info("analisis completado", extra={"codigo": codigo, "datos": cuantos})
+    return ResultadoAnalisis(analisis=analisis, datos=cuantos)
+
+
+def _guardar_datos(s: Session, codigo: str, analisis: Analisis, salida: str) -> int:
+    """Convierte el JSON del modelo en filas, descartando lo que no trae fuente."""
+    from backend.conectores.ia.gemini import ProveedorGemini
+
+    bloque = ProveedorGemini.extraer_json(salida)
+    if not isinstance(bloque, dict):
+        log.warning("la IA no devolvio JSON utilizable", extra={"codigo": codigo})
+        return 0
+
+    # Se borra lo anterior de esta licitacion: un analisis nuevo reemplaza al
+    # viejo. Las correcciones humanas se pierden a proposito, porque se
+    # hicieron sobre otra lectura y mezclarlas seria peor.
+    for viejo in s.execute(
+        select(DatoExtraido).where(DatoExtraido.licitacion_codigo == codigo)
+    ).scalars().all():
+        s.delete(viejo)
+
+    creados = 0
+
+    def agregar(tipo: TipoDato, etiqueta: str, valor, fuente: dict, detalle=None):
+        nonlocal creados
+        if valor in (None, "", [], {}):
+            return
+        s.add(DatoExtraido(
+            licitacion_codigo=codigo,
+            analisis_id=analisis.id,
+            tipo=tipo,
+            etiqueta=etiqueta,
+            valor=str(valor),
+            detalle=detalle,
+            documento=(fuente or {}).get("documento"),
+            pagina=(fuente or {}).get("pagina"),
+            fragmento=(fuente or {}).get("fragmento"),
+        ))
+        creados += 1
+
+    def fuente_de(d: dict) -> dict:
+        return {
+            "documento": d.get("documento") or analisis.licitacion_codigo,
+            "pagina": d.get("pagina"),
+            "fragmento": d.get("fragmento"),
+        }
+
+    monto = bloque.get("monto") or {}
+    if isinstance(monto, dict):
+        agregar(TipoDato.MONTO, "Monto", monto.get("valor"), fuente_de(monto),
+                {"moneda": monto.get("moneda"), "naturaleza": monto.get("naturaleza")})
+
+    visita = bloque.get("visita_terreno") or {}
+    if isinstance(visita, dict) and visita.get("hay"):
+        etq = "Visita a terreno" + (" (OBLIGATORIA)" if visita.get("obligatoria") else "")
+        agregar(TipoDato.VISITA_TERRENO, etq,
+                visita.get("fecha") or "sí, sin fecha indicada", fuente_de(visita),
+                {"obligatoria": visita.get("obligatoria"), "lugar": visita.get("lugar")})
+
+    for g in bloque.get("garantias") or []:
+        if isinstance(g, dict):
+            agregar(TipoDato.GARANTIA, f"Garantía: {g.get('tipo', 'otra')}",
+                    g.get("monto"), fuente_de(g), {"vigencia": g.get("vigencia")})
+
+    for clave, tipo, etq in (
+        ("plazo_ejecucion", TipoDato.PLAZO, "Plazo de ejecución"),
+        ("forma_pago", TipoDato.FORMA_PAGO, "Forma de pago"),
+        ("experiencia_minima", TipoDato.EXPERIENCIA, "Experiencia mínima"),
+    ):
+        d = bloque.get(clave) or {}
+        if isinstance(d, dict):
+            agregar(tipo, etq, d.get("valor") or d.get("descripcion"), fuente_de(d))
+
+    for c in bloque.get("criterios_evaluacion") or []:
+        if isinstance(c, dict):
+            agregar(TipoDato.CRITERIO_EVALUACION, c.get("nombre", "Criterio"),
+                    c.get("ponderacion"), fuente_de(c))
+
+    s.flush()
+    return creados
+
+
+def datos_de(s: Session, codigo: str) -> list[DatoExtraido]:
+    return list(
+        s.execute(
+            select(DatoExtraido)
+            .where(DatoExtraido.licitacion_codigo == codigo.strip().upper())
+            .order_by(DatoExtraido.tipo, DatoExtraido.id)
+        ).scalars().all()
+    )
+
+
+def analisis_de(s: Session, codigo: str) -> Analisis | None:
+    return s.execute(
+        select(Analisis).where(Analisis.licitacion_codigo == codigo.strip().upper())
+    ).scalar_one_or_none()
+
+
+def corregir_dato(s: Session, dato_id: int, nuevo_valor: str) -> DatoExtraido | None:
+    """Regla dura 5: la correccion humana queda registrada.
+
+    Con el tiempo, cuantas correcciones hay sobre cuantos datos dice que tan
+    fiable es el modelo de verdad, en lugar de por impresion.
+    """
+    dato = s.get(DatoExtraido, dato_id)
+    if dato is None:
+        return None
+    actor = actor_o_sistema()
+    anterior = dato.valor_vigente
+    dato.valor_corregido = nuevo_valor.strip() or None
+    dato.corregido_por = actor.identificador
+    dato.corregido_en = ahora_utc()
+    registrar(
+        s, accion="corregir_dato_ia", entidad="DatoExtraido", entidad_id=dato_id,
+        campo=dato.tipo, valor_anterior=anterior, valor_nuevo=nuevo_valor,
+        motivo="corrección humana sobre un dato extraído por IA",
+        modulo="m3_analisis",
+    )
+    return dato
+
+
+def descartar_dato(s: Session, dato_id: int) -> DatoExtraido | None:
+    dato = s.get(DatoExtraido, dato_id)
+    if dato is not None:
+        dato.descartado = True
+        dato.corregido_por = actor_o_sistema().identificador
+        dato.corregido_en = ahora_utc()
+    return dato
+
+
+# --- Chat --------------------------------------------------------------------
+
+
+def preguntar(s: Session, codigo: str, pregunta: str) -> MensajeChat:
+    """Responde una pregunta usando solo los documentos de esa licitacion."""
+    codigo = codigo.strip().upper()
+    pregunta = pregunta.strip()
+
+    mensaje = MensajeChat(licitacion_codigo=codigo, pregunta=pregunta)
+    s.add(mensaje)
+
+    if not pregunta:
+        mensaje.error = "La pregunta está vacía."
+        return mensaje
+
+    texto, n_docs = _contexto_documental(codigo)
+    mensaje.documentos_usados = n_docs
+
+    if not texto.strip():
+        mensaje.error = (
+            "No hay documentos cargados para esta licitación. El chat solo "
+            "responde con lo que esté en las bases, así que primero hay que "
+            "cargarlas en Documentos."
+        )
+        return mensaje
+
+    try:
+        r = obtener_llm().conversar_sobre(
+            pregunta, texto, OrigenDocumento.PORTAL_PUBLICO, referencia=codigo
+        )
+    except DatoSensibleBloqueado as exc:
+        mensaje.error = f"Bloqueado por seguridad: {exc}"
+        log.error("chat bloqueado por datos sensibles", extra={"codigo": codigo})
+        return mensaje
+
+    if r.ok:
+        mensaje.respuesta = r.texto_libre
+        mensaje.modelo = r.modelo
+        mensaje.prompt_version = r.prompt_version
+        mensaje.tokens_entrada = r.tokens_entrada
+        mensaje.tokens_salida = r.tokens_salida
+    else:
+        mensaje.error = r.error
+
+    s.flush()
+    return mensaje
+
+
+def conversacion_de(s: Session, codigo: str, limite: int = 40) -> list[MensajeChat]:
+    filas = list(
+        s.execute(
+            select(MensajeChat)
+            .where(MensajeChat.licitacion_codigo == codigo.strip().upper())
+            .order_by(MensajeChat.creado_en.desc())
+            .limit(limite)
+        ).scalars().all()
+    )
+    return list(reversed(filas))
+
+
+def borrar_conversacion(s: Session, codigo: str) -> int:
+    filas = s.execute(
+        select(MensajeChat).where(
+            MensajeChat.licitacion_codigo == codigo.strip().upper())
+    ).scalars().all()
+    for f in filas:
+        s.delete(f)
+    return len(filas)

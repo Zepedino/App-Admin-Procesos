@@ -1,0 +1,269 @@
+{% extends "base/base.html" %}
+
+{% block encabezado %}<span class="mono">{{ codigo }}</span>{% endblock %}
+
+{% block subtitulo %}
+  {% if licitacion %}
+    <p class="suave">{{ licitacion.titulo|truncate(110) }}</p>
+  {% endif %}
+{% endblock %}
+
+{% block acciones %}
+  <a class="boton" href="/analisis/">Cambiar de licitación</a>
+  <a class="boton" href="/documentos/{{ codigo }}">Documentos</a>
+  {% if licitacion %}
+    <a class="boton" href="/radar/licitaciones/{{ codigo }}">Ver licitación</a>
+  {% endif %}
+  <form method="post" action="/analisis/{{ codigo }}/analizar">
+    <button class="boton principal" type="submit"
+            {{ 'disabled' if not llm.disponible or not documentos or not documentos.datos.documentos }}>
+      {{ 'Volver a analizar' if analisis and analisis.estado == 'listo' else 'Analizar bases' }}
+    </button>
+  </form>
+{% endblock %}
+
+{% block contenido %}
+
+  {% if request.query_params.get('lanzado') %}
+    <div class="aviso info">
+      <span class="icono">i</span>
+      <div><strong>Análisis lanzado.</strong> Corre en segundo plano y tarda
+        algo menos de un minuto, porque las llamadas al modelo se espacian para
+        no chocar con el límite por minuto. <strong>Recarga la página</strong>
+        en un rato.</div>
+    </div>
+  {% endif %}
+
+  {% if not llm.disponible %}
+    <div class="aviso atencion">
+      <span class="icono">!</span>
+      <div><strong>La IA no está configurada.</strong> Pon la clave en
+        <code>GEMINI_API_KEY</code> dentro de <code>.env</code> y cambia
+        <code>LLM_PROVIDER</code> a <code>gemini</code>.</div>
+    </div>
+  {% endif %}
+
+  {% if not documentos or not documentos.datos.documentos %}
+    <div class="aviso atencion">
+      <span class="icono">!</span>
+      <div><strong>No hay texto que leer.</strong>
+        {% if documentos and documentos.datos.total %}
+          Hay {{ documentos.datos.total }} archivo(s), pero ninguno con texto:
+          si son PDF escaneados hace falta OCR, que todavía no está conectado.
+        {% else %}
+          Carga las bases en <a href="/documentos/{{ codigo }}">Documentos</a>.
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if analisis and analisis.estado == 'error' %}
+    <div class="aviso critico">
+      <span class="icono">!</span>
+      <div><strong>El análisis falló.</strong> {{ analisis.error }}</div>
+    </div>
+  {% endif %}
+
+  <div class="rejilla cols-4">
+    <div class="metrica">
+      <div class="valor">{{ documentos.datos.documentos if documentos else 0 }}</div>
+      <div class="etiqueta">Documentos leídos</div>
+      {% if documentos %}
+        <div class="pie">{{ '{:,}'.format(documentos.datos.palabras).replace(',', '.') }} palabras</div>
+      {% endif %}
+    </div>
+    <div class="metrica {{ 'ok' if datos else '' }}">
+      <div class="valor">{{ datos|length }}</div>
+      <div class="etiqueta">Datos extraídos</div>
+    </div>
+    <div class="metrica">
+      <div class="valor" style="font-size:1rem">
+        {{ analisis.estado_legible if analisis else 'Sin analizar' }}</div>
+      <div class="etiqueta">Estado</div>
+      {% if analisis and analisis.ejecutado_en %}
+        <div class="pie">{{ analisis.ejecutado_en|fecha_hora }}</div>
+      {% endif %}
+    </div>
+    <div class="metrica">
+      <div class="valor" style="font-size:.95rem">{{ analisis.modelo if analisis and analisis.modelo else '—' }}</div>
+      <div class="etiqueta">Modelo</div>
+      {% if analisis and analisis.prompt_version %}
+        <div class="pie">{{ analisis.prompt_version }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ── Resumen ─────────────────────────────────────────────────────────── #}
+  {% if analisis and analisis.resumen %}
+    <div class="tarjeta">
+      <div class="entre">
+        <h2 class="mb0">Resumen</h2>
+        <span class="marca-ia">IA</span>
+      </div>
+      {% if analisis.objeto %}
+        <p class="mt"><strong>{{ analisis.objeto }}</strong></p>
+      {% endif %}
+      <p class="mt">{{ analisis.resumen }}</p>
+      <div class="cols-2 rejilla mt">
+        {% if analisis.puntos_atencion %}
+          <div>
+            <h3>Puntos de atención</h3>
+            <ul class="pequeno">
+              {% for p in analisis.puntos_atencion %}<li>{{ p }}</li>{% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+        {% if analisis.a_favor %}
+          <div>
+            <h3>A favor</h3>
+            <ul class="pequeno">
+              {% for p in analisis.a_favor %}<li>{{ p }}</li>{% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {# ── Datos extraídos: cada uno con su fuente ─────────────────────────── #}
+  <div class="tarjeta">
+    <div class="entre">
+      <h2 class="mb0">Datos extraídos de las bases</h2>
+      <span class="marca-ia">IA</span>
+    </div>
+    <p class="pequeno tenue">
+      Esto lo leyó el modelo, no la API. <strong>Cada dato lleva el documento y
+      la página de donde salió</strong>: antes de usar un monto en una oferta,
+      compruébalo ahí. Si está mal, corrígelo — queda registrado.
+    </p>
+
+    {% if datos %}
+      <div class="tabla-envoltura mt">
+        <table>
+          <thead><tr>
+            <th>Dato</th><th>Valor</th><th>Fuente</th><th>Origen</th><th></th>
+          </tr></thead>
+          <tbody>
+            {% for d in datos %}
+              <tr {{ 'style=opacity:.45' if d.descartado }}>
+                <td>
+                  <strong>{{ d.etiqueta or d.tipo }}</strong>
+                  {% if d.detalle %}
+                    <span class="pequeno tenue" style="display:block">
+                      {% for k, v in d.detalle.items() %}{% if v %}{{ k }}: {{ v }} {% endif %}{% endfor %}
+                    </span>
+                  {% endif %}
+                </td>
+                <td>
+                  <strong>{{ d.valor_vigente|default('—', true) }}</strong>
+                  {% if d.corregido_por %}
+                    <span class="pequeno tenue" style="display:block">
+                      antes: {{ d.valor|truncate(40) }}</span>
+                  {% endif %}
+                </td>
+                <td class="pequeno">
+                  {% if d.verificable %}
+                    <a href="/documentos/{{ codigo }}">{{ d.fuente_legible }}</a>
+                    {% if d.fragmento %}
+                      <span class="tenue" style="display:block" title="{{ d.fragmento }}">
+                        «{{ d.fragmento|truncate(62) }}»</span>
+                    {% endif %}
+                  {% else %}
+                    <span class="etiqueta critico" title="El modelo no dijo de dónde salió: no se puede comprobar">
+                      sin fuente</span>
+                  {% endif %}
+                </td>
+                <td class="ajustado">
+                  {% if d.es_de_ia %}
+                    <span class="marca-ia">IA</span>
+                  {% else %}
+                    <span class="etiqueta ok" title="Corregido por {{ d.corregido_por }}">humano</span>
+                  {% endif %}
+                </td>
+                <td class="ajustado">
+                  <details>
+                    <summary class="boton pequeno">Corregir</summary>
+                    <form method="post" action="/analisis/{{ codigo }}/dato/{{ d.id }}/corregir"
+                          class="horizontal mt">
+                      <input type="text" name="valor" value="{{ d.valor_vigente or '' }}"
+                             style="width:170px">
+                      <button class="boton pequeno principal" type="submit">Guardar</button>
+                    </form>
+                    <form method="post" action="/analisis/{{ codigo }}/dato/{{ d.id }}/descartar"
+                          class="mt">
+                      <button class="boton pequeno peligro" type="submit">Descartar</button>
+                    </form>
+                  </details>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="vacio">
+        {% if analisis and analisis.estado == 'listo' %}
+          El modelo no encontró ninguno de los datos buscados en estas bases.
+        {% else %}
+          Todavía no se ha analizado. Pulsa <strong>Analizar bases</strong>.
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  {# ── Chat ────────────────────────────────────────────────────────────── #}
+  <div class="tarjeta" id="chat">
+    <div class="entre">
+      <h2 class="mb0">Preguntar sobre esta licitación</h2>
+      {% if conversacion %}
+        <form method="post" action="/analisis/{{ codigo }}/chat/borrar"
+              onsubmit="return confirm('¿Borrar toda la conversación?')">
+          <button class="boton pequeno" type="submit">Borrar conversación</button>
+        </form>
+      {% endif %}
+    </div>
+    <p class="pequeno tenue">
+      Responde <strong>solo</strong> con lo que está en los documentos cargados, y
+      cita el documento y la página. Si algo no está, lo dice en vez de inventarlo.
+    </p>
+
+    {% if conversacion %}
+      <div class="conversacion mt">
+        {% for m in conversacion %}
+          <div class="turno">
+            <div class="pregunta">{{ m.pregunta }}</div>
+            {% if m.ok %}
+              <div class="respuesta">{{ m.respuesta }}</div>
+              <div class="meta-turno">
+                <span class="marca-ia">IA</span>
+                {{ m.modelo }} · {{ m.documentos_usados }} documento(s) ·
+                {{ m.creado_en|fecha_hora }}
+              </div>
+            {% else %}
+              <div class="respuesta error-chat">{{ m.error }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" action="/analisis/{{ codigo }}/preguntar" class="mt">
+      <div class="fila">
+        <div>
+          <label for="pregunta">Tu pregunta</label>
+          <input type="text" name="pregunta" id="pregunta" required
+                 placeholder="¿Cuánto es la garantía de fiel cumplimiento?"
+                 {{ 'disabled' if not llm.disponible }}>
+        </div>
+        <div class="estrecho">
+          <button class="boton principal" type="submit"
+                  {{ 'disabled' if not llm.disponible }}>Preguntar</button>
+        </div>
+      </div>
+      {% if not llm.disponible %}
+        <p class="pequeno tenue mt">El chat necesita la clave de Gemini.</p>
+      {% endif %}
+    </form>
+  </div>
+
+{% endblock %}

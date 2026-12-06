@@ -26,28 +26,13 @@ def _manifiestos() -> list[Modulo]:
     from backend.modulos.m0_procesos import MODULO as m0
     from backend.modulos.m1_radar import MODULO as m1
     from backend.modulos.m2_documentos import MODULO as m2
+    from backend.modulos.m3_analisis import MODULO as m3
 
-    construidos = [m0, m1, m2]
+    construidos = [m0, m1, m2, m3]
 
     # Módulos aún no construidos. Se declaran para que el sistema muestre el
     # mapa completo y no se pueda confundir "no existe" con "no lo encuentro".
     planificados = [
-        Modulo(
-            id="m3_analisis",
-            nombre="Análisis IA y scoring go/no-go",
-            descripcion=(
-                "Resumen de bases, tabla de multas, obligaciones contractuales, "
-                "scoring ponderado e inteligencia competitiva por organismo."
-            ),
-            fase=2,
-            estado=EstadoModulo.PLANIFICADO,
-            requisitos=tuple(f"RF-3.{i}" for i in range(1, 7)),
-            depende_de=("m2_documentos",),
-            notas=(
-                "Bloqueado por la pregunta abierta 5 del PRD: sin los criterios reales "
-                "de Daniela no se puede programar el scoring."
-            ),
-        ),
         Modulo(
             id="m4_pipeline",
             nombre="Pipeline, calendario y capacidad",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from backend.modulos.m2_documentos.jobs import registrar_suscripciones
 from backend.modulos.m2_documentos.routes import router
 from backend.nucleo.registro import EstadoModulo, Modulo
 
@@ -18,6 +19,7 @@ MODULO = Modulo(
     requisitos=("RF-2.1", "RF-2.4", "RF-2.5"),
     depende_de=("m1_radar",),
     router=router,
+    registrar_suscripciones=registrar_suscripciones,
     notas=(
         "Los archivos entran por carga manual. La descarga automatica desde el "
         "portal esta pendiente de decidir si los terminos de uso la permiten: el "

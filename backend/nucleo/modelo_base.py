@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, Integer, String, TypeDecorator, func
+from sqlalchemy import DateTime, Integer, MetaData, String, TypeDecorator, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -53,8 +53,28 @@ class FechaHoraUTC(TypeDecorator):
         return valor.astimezone(UTC)
 
 
+#: Nombres predecibles para indices y restricciones.
+#:
+#: Hace falta de verdad, no es estilo: SQLite no sabe alterar una tabla, asi
+#: que Alembic la recrea entera, y para eso necesita poder nombrar cada
+#: restriccion. Un Boolean genera un CHECK sin nombre, y sin esta convencion
+#: la migracion muere con "Constraint must have a name".
+CONVENCION_NOMBRES = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    # Sin %(referred_table_name)s: al recrear una tabla en batch mode,
+    # Alembic nombra la restriccion antes de resolver a que tabla apunta,
+    # y la plantilla revienta con IndexError.
+    "fk": "fk_%(table_name)s_%(column_0_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
 class Base(DeclarativeBase):
     """Base declarativa única. Alembic descubre las tablas desde aquí."""
+
+    metadata = MetaData(naming_convention=CONVENCION_NOMBRES)
 
 
 class IdMixin:

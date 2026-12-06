@@ -25,6 +25,15 @@ class ProveedorNulo(LLMProvider):
             ),
         )
 
+    def conversar(self, pregunta: str, contexto: str, *, referencia: str = "") -> ResultadoIA:
+        return ResultadoIA(
+            modelo="ninguno",
+            error=(
+                "El chat necesita una clave de Gemini. Ponla en GEMINI_API_KEY "
+                "dentro de .env y cambia LLM_PROVIDER a 'gemini'."
+            ),
+        )
+
     def estado(self) -> dict[str, Any]:
         return {
             "proveedor": self.nombre,
