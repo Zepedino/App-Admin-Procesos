@@ -1,0 +1,210 @@
+{% extends "base/base.html" %}
+
+{% block subtitulo %}
+  <p class="suave">
+    Bases, formularios y anexos de la licitación. Cada archivo se guarda con su
+    huella SHA-256: si vuelve a subirse y el contenido cambió, queda marcado como
+    adenda en vez de pisar el original.
+  </p>
+{% endblock %}
+
+{% block acciones %}
+  {% if licitacion %}
+    <a class="boton" href="/radar/licitaciones/{{ codigo }}">Ver la licitación</a>
+    <a class="boton principal" target="_blank" rel="noopener noreferrer"
+       href="{{ licitacion.url_mercado_publico }}">Abrir en Mercado Público &#8599;</a>
+  {% endif %}
+{% endblock %}
+
+{% block contenido %}
+
+  {# Resultado de la última carga, si lo hubo #}
+  {% set g = request.query_params.get('guardados') %}
+  {% set v = request.query_params.get('versiones') %}
+  {% set d = request.query_params.get('duplicados') %}
+  {% set e = request.query_params.get('errores') %}
+  {% if g or e %}
+    <div class="aviso {{ 'critico' if e else 'info' }}">
+      <span class="icono">{{ '!' if e else 'i' }}</span>
+      <div>
+        {% if g %}<strong>{{ g }} archivo(s) guardado(s).</strong>{% endif %}
+        {% if v and v != '0' %}
+          <strong>{{ v }} cambió de contenido</strong> — revisa si hay una adenda.
+        {% endif %}
+        {% if d and d != '0' %}{{ d }} ya estaba(n) con el mismo contenido.{% endif %}
+        {% if e %}<br><strong>No se pudieron guardar:</strong> {{ e|replace('|', ' · ') }}{% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if not licitacion %}
+    <div class="aviso atencion">
+      <span class="icono">!</span>
+      <div>La licitación <code>{{ codigo }}</code> no está en el sistema todavía.
+        Los archivos se guardan igual y se enlazarán solos cuando entre por el radar
+        o la traigas con su código.</div>
+    </div>
+  {% endif %}
+
+  <div class="rejilla cols-4">
+    <div class="metrica">
+      <div class="valor">{{ resumen.total }}</div>
+      <div class="etiqueta">Archivos</div>
+    </div>
+    <div class="metrica {{ 'ok' if resumen.con_texto else '' }}">
+      <div class="valor">{{ resumen.con_texto }}</div>
+      <div class="etiqueta">Con texto leído</div>
+      <div class="pie">{{ '{:,}'.format(resumen.palabras).replace(',', '.') }} palabras</div>
+    </div>
+    <div class="metrica {{ 'atencion' if resumen.escaneados else '' }}">
+      <div class="valor">{{ resumen.escaneados }}</div>
+      <div class="etiqueta">Escaneados</div>
+      <div class="pie">necesitan OCR</div>
+    </div>
+    <div class="metrica {{ 'critico' if resumen.con_adenda else '' }}">
+      <div class="valor">{{ resumen.con_adenda }}</div>
+      <div class="etiqueta">Cambiaron</div>
+      <div class="pie">posible adenda</div>
+    </div>
+  </div>
+
+  {# Zona de carga: arrastrar o elegir #}
+  <div class="tarjeta">
+    <h2>Agregar archivos</h2>
+    <p class="pequeno tenue">
+      {% if licitacion %}
+        Abre los anexos en Mercado Público con el botón de arriba, descárgalos y
+        suéltalos aquí. Puedes soltar varios a la vez.
+      {% else %}
+        Arrastra los archivos aquí, o pulsa para elegirlos.
+      {% endif %}
+    </p>
+    <form method="post" action="/documentos/{{ codigo }}/subir"
+          enctype="multipart/form-data" id="formSubida">
+      <label class="zona-soltar" id="zonaSoltar" for="archivos">
+        <span class="icono-grande">&#8681;</span>
+        <strong>Suelta los archivos aquí</strong>
+        <span class="pequeno tenue">o pulsa para elegirlos — PDF, Word, Excel, planos, ZIP</span>
+        <input type="file" name="archivos" id="archivos" multiple hidden>
+      </label>
+      <div id="listaElegidos" class="pequeno tenue mt" hidden></div>
+      <div class="mt">
+        <button class="boton principal" type="submit" id="btnSubir" disabled>
+          Guardar archivos
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="tarjeta">
+    <div class="entre">
+      <h2 class="mb0">Archivos guardados</h2>
+      <span class="pequeno tenue">{{ resumen.bytes // 1024 }} KB en total</span>
+    </div>
+
+    {% if anexos %}
+      <div class="tabla-envoltura mt">
+        <table>
+          <thead><tr>
+            <th>Archivo</th><th>Tipo</th><th class="num">Tamaño</th>
+            <th>Texto</th><th>Versión</th><th></th>
+          </tr></thead>
+          <tbody>
+            {% for a in anexos %}
+              <tr>
+                <td>
+                  <a href="/documentos/{{ codigo }}/archivo/{{ a.id }}"
+                     target="_blank" rel="noopener noreferrer">{{ a.nombre|truncate(58) }}</a>
+                  {% if a.descripcion %}
+                    <span class="pequeno tenue" style="display:block">{{ a.descripcion|truncate(60) }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <form method="post" action="/documentos/{{ codigo }}/archivo/{{ a.id }}/tipo">
+                    <select name="tipo" onchange="this.form.submit()" style="font-size:.78rem">
+                      {% for t in tipos %}
+                        <option value="{{ t.value }}" {{ 'selected' if a.tipo == t.value }}>
+                          {{ t.etiqueta }}</option>
+                      {% endfor %}
+                    </select>
+                  </form>
+                </td>
+                <td class="num ajustado">{{ a.tamano_legible }}</td>
+                <td class="ajustado">
+                  {% if a.tiene_texto %}
+                    <a href="/documentos/{{ codigo }}/texto/{{ a.id }}"
+                       class="etiqueta ok">{{ a.paginas or '?' }} pág · ver</a>
+                  {% elif a.estado_texto == 'sin_texto' %}
+                    <span class="etiqueta atencion" title="PDF escaneado: hace falta OCR">escaneado</span>
+                  {% elif a.estado_texto == 'error' %}
+                    <span class="etiqueta critico" title="{{ a.error_extraccion }}">error</span>
+                  {% else %}
+                    <span class="tenue pequeno">—</span>
+                  {% endif %}
+                </td>
+                <td class="ajustado">
+                  {% if a.es_nueva_version %}
+                    <span class="etiqueta critico" title="El contenido cambió respecto de la versión anterior">v{{ a.version }} · cambió</span>
+                  {% else %}
+                    <span class="pequeno tenue">v{{ a.version }}</span>
+                  {% endif %}
+                </td>
+                <td class="ajustado">
+                  <form method="post" action="/documentos/{{ codigo }}/archivo/{{ a.id }}/eliminar"
+                        onsubmit="return confirm('¿Eliminar {{ a.nombre|truncate(50)|replace("'", "") }}?')">
+                    <button class="boton pequeno peligro" type="submit" title="Eliminar">&times;</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="vacio">
+        Todavía no hay archivos. Descarga las bases desde Mercado Público y suéltalas arriba.
+      </div>
+    {% endif %}
+  </div>
+
+  <script>
+  (function () {
+    var zona = document.getElementById('zonaSoltar');
+    var input = document.getElementById('archivos');
+    var lista = document.getElementById('listaElegidos');
+    var boton = document.getElementById('btnSubir');
+    if (!zona || !input) return;
+
+    function describir(archivos) {
+      if (!archivos || !archivos.length) {
+        lista.hidden = true; boton.disabled = true; return;
+      }
+      var nombres = [];
+      for (var i = 0; i < archivos.length && i < 12; i++) nombres.push(archivos[i].name);
+      var extra = archivos.length > 12 ? ' y ' + (archivos.length - 12) + ' más' : '';
+      lista.textContent = archivos.length + ' archivo(s): ' + nombres.join(', ') + extra;
+      lista.hidden = false;
+      boton.disabled = false;
+    }
+
+    input.addEventListener('change', function () { describir(input.files); });
+
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      zona.addEventListener(ev, function (e) {
+        e.preventDefault(); e.stopPropagation(); zona.classList.add('encima');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      zona.addEventListener(ev, function (e) {
+        e.preventDefault(); e.stopPropagation(); zona.classList.remove('encima');
+      });
+    });
+    zona.addEventListener('drop', function (e) {
+      // Pasar los archivos soltados al input, que es lo que se envía.
+      input.files = e.dataTransfer.files;
+      describir(input.files);
+    });
+  })();
+  </script>
+
+{% endblock %}

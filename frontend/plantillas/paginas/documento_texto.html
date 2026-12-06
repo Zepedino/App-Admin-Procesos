@@ -1,0 +1,54 @@
+{% extends "base/base.html" %}
+
+{% block subtitulo %}
+  <p class="suave">
+    Texto extraído de <strong>{{ anexo.nombre }}</strong>. Se muestra tal cual, con
+    los marcadores de página: así se puede comprobar que la lectura sirve antes de
+    construir nada encima, y es lo que permite citar la página exacta de cada dato.
+  </p>
+{% endblock %}
+
+{% block acciones %}
+  <a class="boton" href="/documentos/{{ codigo }}">Volver a los documentos</a>
+  <a class="boton" target="_blank" rel="noopener noreferrer"
+     href="/documentos/{{ codigo }}/archivo/{{ anexo.id }}">Abrir el archivo &#8599;</a>
+{% endblock %}
+
+{% block contenido %}
+  <div class="rejilla cols-4">
+    <div class="metrica">
+      <div class="valor">{{ anexo.paginas or '—' }}</div>
+      <div class="etiqueta">Páginas</div>
+    </div>
+    <div class="metrica">
+      <div class="valor">{{ '{:,}'.format(anexo.palabras).replace(',', '.') }}</div>
+      <div class="etiqueta">Palabras</div>
+    </div>
+    <div class="metrica">
+      <div class="valor">{{ anexo.tamano_legible }}</div>
+      <div class="etiqueta">Tamaño</div>
+    </div>
+    <div class="metrica">
+      <div class="valor" style="font-size:1rem">{{ anexo.hash_sha256[:12] }}</div>
+      <div class="etiqueta">Huella SHA-256</div>
+      <div class="pie">v{{ anexo.version }}</div>
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    {% if anexo.tiene_texto %}
+      <pre class="texto-documento">{{ anexo.texto_extraido }}</pre>
+    {% else %}
+      <div class="vacio">
+        {% if anexo.estado_texto == 'sin_texto' %}
+          Este PDF no tiene texto: está escaneado. Hace falta OCR, que todavía no
+          está conectado.
+        {% elif anexo.estado_texto == 'error' %}
+          No se pudo leer: {{ anexo.error_extraccion }}
+        {% else %}
+          De este tipo de archivo no se extrae texto.
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

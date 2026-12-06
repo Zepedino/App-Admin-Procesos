@@ -165,9 +165,43 @@ def contar_cambios_criticos_sin_revisar() -> int:
         )
 
 
+def _buscar_licitacion(codigo: str):
+    """Publica lo minimo de una licitacion para que otro modulo la muestre.
+
+    Devuelve una ficha plana, no el modelo: asi M2 puede enseñar el nombre y el
+    enlace al portal sin importar nada de M1 ni depender de su sesion.
+    """
+    from backend.modulos.m1_radar.models import Licitacion
+    from backend.nucleo.catalogo import FichaResumen
+    from backend.nucleo.db import sesion
+
+    with sesion() as s:
+        lic = s.execute(
+            select(Licitacion).where(Licitacion.codigo == codigo.strip().upper())
+        ).scalar_one_or_none()
+        if lic is None:
+            return None
+        return FichaResumen(
+            clave=lic.codigo,
+            titulo=lic.nombre or lic.codigo,
+            url_interna=f"/radar/licitaciones/{lic.codigo}",
+            url_externa=lic.url_mercado_publico,
+            datos={
+                "organismo": lic.nombre_organismo or "",
+                "estado_seguimiento": lic.estado_seguimiento,
+                "fecha_cierre": lic.fecha_cierre,
+                "monto_estimado": lic.monto_estimado,
+            },
+        )
+
+
 def registrar_suscripciones() -> None:
     """Se llama al montar el modulo. Aqui se declara lo que M1 aporta al resto."""
+    from backend.nucleo.catalogo import registrar_buscador
     from backend.nucleo.pendientes import registrar_contador
+
+    # Otros modulos pueden mostrar una licitacion sin conocer a M1.
+    registrar_buscador("licitacion", _buscar_licitacion)
 
     registrar_contador(
         "Cambios criticos de licitaciones sin revisar",

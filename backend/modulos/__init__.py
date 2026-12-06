@@ -25,28 +25,13 @@ def _manifiestos() -> list[Modulo]:
     """Importa los manifiestos. Import diferido para evitar ciclos al arrancar."""
     from backend.modulos.m0_procesos import MODULO as m0
     from backend.modulos.m1_radar import MODULO as m1
+    from backend.modulos.m2_documentos import MODULO as m2
 
-    construidos = [m0, m1]
+    construidos = [m0, m1, m2]
 
     # Módulos aún no construidos. Se declaran para que el sistema muestre el
     # mapa completo y no se pueda confundir "no existe" con "no lo encuentro".
     planificados = [
-        Modulo(
-            id="m2_fichas",
-            nombre="Ficha consolidada y descarga de anexos",
-            descripcion=(
-                "Scraper de la ficha pública, versionado por hash, checklist documental "
-                "y biblioteca de documentos de la empresa con vencimientos."
-            ),
-            fase=1,
-            estado=EstadoModulo.PLANIFICADO,
-            requisitos=tuple(f"RF-2.{i}" for i in range(1, 10)),
-            depende_de=("m1_radar",),
-            notas=(
-                "Antes de activarlo hay que revisar los términos de uso del portal "
-                "y fijar SCRAPER_CONTACTO_EMAIL (RF-2.3)."
-            ),
-        ),
         Modulo(
             id="m3_analisis",
             nombre="Análisis IA y scoring go/no-go",
@@ -57,7 +42,7 @@ def _manifiestos() -> list[Modulo]:
             fase=2,
             estado=EstadoModulo.PLANIFICADO,
             requisitos=tuple(f"RF-3.{i}" for i in range(1, 7)),
-            depende_de=("m2_fichas",),
+            depende_de=("m2_documentos",),
             notas=(
                 "Bloqueado por la pregunta abierta 5 del PRD: sin los criterios reales "
                 "de Daniela no se puede programar el scoring."

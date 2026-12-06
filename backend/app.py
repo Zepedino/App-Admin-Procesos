@@ -34,6 +34,7 @@ def _importar_modelos() -> None:
     from backend.conectores.mercado_publico import modelos as _proc  # noqa: F401
     from backend.modulos.m0_procesos import models as _m0  # noqa: F401
     from backend.modulos.m1_radar import models as _m1  # noqa: F401
+    from backend.modulos.m2_documentos import models as _m2  # noqa: F401
 
 
 @asynccontextmanager

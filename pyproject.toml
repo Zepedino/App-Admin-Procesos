@@ -27,7 +27,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "respx>=0.21", "ruff>=0.7"]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "respx>=0.21", "ruff>=0.7",
+       "reportlab>=4.2"]  # solo para generar PDF de prueba en los tests
 
 [project.scripts]
 sgl = "backend.consola:main"
