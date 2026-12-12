@@ -177,6 +177,40 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
+## 7. La base de datos del sistema
+
+Todo lo anterior se apoya en un único modelo de datos. El modelo lo diseñó
+Carlos Zepeda, como parte de la aplicación conjunta que desarrolla junto a
+Javier. No es una pieza de apoyo: es lo que permite que los módulos crezcan
+sin pisarse y que nada se digite dos veces.
+
+| Qué tiene | Detalle |
+|---|---|
+| **17 tablas, 260 campos** | Licitaciones, organismos, anexos y sus versiones, análisis, datos extraídos, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
+| Esquema versionado | Cada cambio del modelo queda como migración. Una instalación nueva y una que ya tenía datos terminan con el mismo esquema, sin tocar nada a mano |
+| El mismo código, dos motores | SQLite para trabajar en un computador sin instalar nada; PostgreSQL para producción |
+| Fechas siempre en la misma zona | Las fechas se guardan y se comparan en UTC |
+| Cada módulo dueño de sus tablas | Ningún módulo lee las tablas de otro: se comunican por eventos y por un catálogo central |
+
+### El valor agregado
+
+**Las decisiones del modelo son las que hacen que el sistema sea reparable.**
+Tres ejemplos concretos:
+
+- Los documentos **no dependen de que la licitación ya exista** en el sistema.
+  Se pueden cargar las bases de una licitación que llegó por correo antes de
+  que el radar la traiga, y se enlazan solas cuando entra.
+- Las versiones de un anexo son filas propias, no un archivo que se
+  sobrescribe. Por eso se puede mostrar el antes y el después de una adenda.
+- Cada dato extraído por IA guarda su archivo, página y cita en campos
+  propios, no en un texto libre. Por eso se puede exigir que **ningún dato
+  generado por el modelo se muestre sin su fuente al lado**.
+
+Guardar las fechas en una sola zona horaria parece un detalle: sin eso, el
+detector de adendas informaba cambios que no habían ocurrido en cada
+sincronización.
+---
+
 ## Cómo se usa
 
 **Doble clic en `Iniciar aplicacion.bat`.** El lanzador prepara el entorno,
