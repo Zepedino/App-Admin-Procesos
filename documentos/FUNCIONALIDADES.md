@@ -77,7 +77,52 @@ que un dato extraído por IA pueda citar *dónde* lo leyó.
 
 ---
 
-## 3. Análisis con IA: saca lo que la API no da
+## 3. Traer de la ficha pública lo que la API no entrega
+
+Un botón en cada licitación lee su ficha pública en el portal con un navegador
+real y guarda lo que la API no da.
+
+| Qué trae | Por qué importa |
+|---|---|
+| **Reclamos por incumplir plazo de pago** | Riesgo de contraparte **antes** de postular (RF-6.6). En la licitación de prueba: **7** en 12 meses |
+| Plazos y opciones de pago | «30 días contra la recepción conforme de la factura» |
+| Etapas del proceso, toma de razón, moneda, tipo de convocatoria | No vienen en el listado de la API |
+| **Enlace directo a los anexos** | Un clic lleva a la lista de archivos, sin navegar el portal |
+
+### Hasta dónde llega la automatización, y por qué
+
+Se midió contra el portal real, con nuestro user-agent identificable:
+
+| Página | Respuesta del portal |
+|---|---|
+| Ficha pública | **HTTP 200** — 14.072 caracteres |
+| Lista de anexos | **HTTP 403** |
+
+**El portal entrega la ficha a un sistema automatizado y reserva los anexos a
+un navegador de persona.** Es una distinción deliberada, y el sistema la
+respeta: no se disfraza de navegador, no usa proxies ni resuelve captchas, y
+no reintenta un 403 con otra identidad. Hay una prueba automática que falla si
+alguien pone «Chrome» o «Mozilla» en el user-agent.
+
+Lo que queda manual es un clic y arrastrar los archivos. Todo lo demás
+—versionado, detección de adendas, extracción de texto, análisis, chat— ya es
+automático.
+
+Los términos de uso se revisaron antes de construirlo: no prohíben automatizar,
+sí prohíben sobrecargar la plataforma. Por eso la cola es secuencial, con 5
+segundos entre consultas y un tope de 10 licitaciones al día.
+
+### Datos de personas: se recortan antes de guardar
+
+La ficha pública trae nombre, correo y teléfono de los funcionarios
+responsables del pago y del contrato. **No se guardan.** En la licitación de
+prueba se omitieron **6 datos de contacto** antes de escribir en la base. El
+RUT del organismo sí se conserva: identifica a la contraparte, no a una
+persona.
+
+---
+
+## 4. Análisis con IA: saca lo que la API no da
 
 Lee las bases cargadas y extrae lo que no viene en Mercado Público.
 
@@ -129,7 +174,7 @@ usa esta vía cuando no hay texto, porque consume muchos más recursos.
 
 ---
 
-## 4. Chat sobre una licitación
+## 5. Chat sobre una licitación
 
 Se elige una licitación y se le pregunta en lenguaje normal. Responde **solo con
 los documentos cargados** y cita documento y página.
@@ -150,7 +195,7 @@ que no sabe.
 
 ---
 
-## 5. Procesos documentados
+## 6. Procesos documentados
 
 El problema de origen del levantamiento era que los procesos no estaban escritos.
 
@@ -162,7 +207,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 6. Lo que protege al usuario
+## 7. Lo que protege al usuario
 
 | Protección | Cómo funciona |
 |---|---|
@@ -177,7 +222,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 7. La base de datos del sistema
+## 8. La base de datos del sistema
 
 Todo lo anterior se apoya en un único modelo de datos. El modelo lo diseñó
 Carlos Zepeda, como parte de la aplicación conjunta que desarrolla junto a
@@ -225,7 +270,7 @@ No hace falta escribir ningún comando.
 ## Estado de construcción
 
 **Operativo:** radar, documentos, análisis con IA, chat, procesos documentados.
-**132 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
+**145 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
 
 **Lo que falta, y por qué:**
 
@@ -234,7 +279,7 @@ No hace falta escribir ningún comando.
 | Puntaje automático go/no-go | Hacen falta los criterios reales de postulación de la gerencia |
 | Plan de puesta en marcha al ganar | Hace falta saber qué se hace hoy en los primeros 10 días |
 | Flujo de caja y estados de pago | Hace falta aclarar si SERVIU y Servicio de Salud son dos clientes |
-| Descarga automática de anexos | El portal exige un navegador; falta decidir si los términos de uso lo permiten |
+| Descarga automática de los anexos | **El portal la reserva a una persona**: responde HTTP 403 a un cliente automatizado. Ver decisión 0007 |
 | Registro de multas | Siguiente fase |
 | Control de acceso por usuario | La matriz de permisos existe y está probada; falta el inicio de sesión |
 

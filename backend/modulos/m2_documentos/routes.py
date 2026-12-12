@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from backend.conectores.archivos import obtener_storage
+from backend.conectores.portal import obtener_portal
 from backend.modulos.m2_documentos import services
 from backend.modulos.m2_documentos.models import Anexo, TipoAnexo
 from backend.nucleo.catalogo import buscar
@@ -36,6 +37,8 @@ def ficha_documentos(
             "licitacion": licitacion,
             "anexos": services.anexos_de(s, codigo),
             "resumen": services.resumen_de(s, codigo),
+            "portal": services.consulta_portal_de(s, codigo),
+            "portal_disponible": obtener_portal().disponible(),
             "tipos": list(TipoAnexo),
             "titulo": f"Documentos · {codigo.strip().upper()}",
         },
@@ -139,4 +142,19 @@ def eliminar(
     codigo: str, anexo_id: int, s: Session = Depends(dependencia_sesion)
 ) -> RedirectResponse:
     services.eliminar_anexo(s, anexo_id)
+    return RedirectResponse(f"/documentos/{codigo.strip().upper()}", status_code=303)
+
+
+@router.post("/{codigo}/traer-del-portal")
+def traer_del_portal(
+    codigo: str, s: Session = Depends(dependencia_sesion)
+) -> RedirectResponse:
+    """Lee la ficha publica y deja a mano el enlace a los anexos.
+
+    Lo que el portal entrega a un cliente automatizado se trae solo. Los
+    anexos no: el portal los reserva a un navegador de persona (responde 403),
+    y eso no se rodea. Lo que se hace es dejar el enlace directo a la lista,
+    para que el operador baje los archivos y los suelte aqui mismo.
+    """
+    services.consultar_portal(s, codigo)
     return RedirectResponse(f"/documentos/{codigo.strip().upper()}", status_code=303)

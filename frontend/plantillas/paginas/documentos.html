@@ -68,6 +68,88 @@
     </div>
   </div>
 
+  {# Traer del portal: lo que el portal entrega a un automatismo, y el
+     enlace directo para lo que reserva a una persona. #}
+  <div class="tarjeta">
+    <div class="entre">
+      <h2 class="mb0">Traer del portal</h2>
+      <form method="post" action="/documentos/{{ codigo }}/traer-del-portal">
+        <button class="boton{{ ' principal' if not portal else '' }}" type="submit"
+                {% if not portal_disponible %}disabled{% endif %}>
+          {{ 'Volver a consultar la ficha' if portal else 'Consultar la ficha publica' }}
+        </button>
+      </form>
+    </div>
+
+    {% if not portal_disponible %}
+      <div class="aviso info mt">
+        <strong>La consulta al portal esta desactivada.</strong>
+        Para activarla, pon <code>SCRAPER_HABILITADO=true</code> y
+        <code>SCRAPER_CONTACTO_EMAIL</code> en el archivo <code>.env</code>.
+        El correo es obligatorio: el portal debe poder saber quien consulta.
+      </div>
+    {% elif not portal %}
+      <p class="pequeno tenue mt">
+        Lee la ficha publica y deja a mano el enlace directo a los anexos.
+      </p>
+    {% endif %}
+
+    {% if portal %}
+      {% if portal.estado == 'ok' %}
+        <div class="aviso ok mt">
+          Ficha leida{% if portal.consultado_en %}
+            el {{ portal.consultado_en.strftime('%d-%m-%Y a las %H:%M') }} UTC{% endif %}.
+          {% if portal.recortes_personales %}
+            Se omitieron <strong>{{ portal.recortes_personales }}</strong> datos de
+            contacto de funcionarios antes de guardar.
+          {% endif %}
+        </div>
+      {% elif portal.estado == 'anexos_bloqueados' %}
+        <div class="aviso atencion mt">
+          <strong>El portal reserva esta pagina a un navegador de persona.</strong>
+          Respondio 403 a un cliente automatizado y no se reintenta con otra
+          identidad. Usa el enlace de abajo y suelta los archivos aqui.
+        </div>
+      {% else %}
+        <div class="aviso critico mt">
+          <strong>{{ portal.estado }}.</strong> {{ portal.mensaje }}
+        </div>
+      {% endif %}
+
+      {% if portal.url_anexos %}
+        <p class="mt">
+          <a class="boton principal" href="{{ portal.url_anexos }}"
+             target="_blank" rel="noopener noreferrer">
+            Abrir los anexos en Mercado Publico &#8599;
+          </a>
+          <span class="pequeno tenue">
+            Descargalos ahi y sueltalos en la zona de abajo.
+          </span>
+        </p>
+      {% endif %}
+
+      {% if portal.reclamos_pago_12m is not none %}
+        <div class="aviso {{ 'atencion' if portal.reclamos_pago_12m > 0 else 'info' }} mt">
+          <strong>Reclamos por incumplir plazo de pago:
+            {{ portal.reclamos_pago_12m }}</strong>
+          en los ultimos 12 meses, contra este organismo.
+          <span class="pequeno tenue">Riesgo de contraparte, antes de postular.</span>
+        </div>
+      {% endif %}
+
+      {% if portal.campos %}
+        <h3 class="mt">Datos de la ficha que la API no entrega</h3>
+        <table class="tabla pequeno">
+          <tbody>
+            {% for etiqueta, valor in portal.campos.items() %}
+              <tr><th style="width:38%">{{ etiqueta }}</th><td>{{ valor }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    {% endif %}
+  </div>
+
   {# Zona de carga: arrastrar o elegir #}
   <div class="tarjeta">
     <h2>Agregar archivos</h2>

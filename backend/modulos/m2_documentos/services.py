@@ -21,7 +21,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.conectores.archivos import obtener_storage
-from backend.modulos.m2_documentos.models import Anexo, EstadoTexto, OrigenAnexo, TipoAnexo
+from backend.conectores.portal import obtener_portal
+from backend.modulos.m2_documentos.models import (
+    Anexo,
+    ConsultaPortal,
+    EstadoTexto,
+    OrigenAnexo,
+    TipoAnexo,
+)
 from backend.nucleo.auditoria import registrar
 from backend.nucleo.errors import ReglaDeNegocioViolada
 from backend.nucleo.eventos import BUS, Eventos
@@ -331,3 +338,70 @@ def texto_completo(s: Session, codigo: str) -> str:
         if a.tiene_texto:
             partes.append(f"\n\n===== {a.nombre} =====\n{a.texto_extraido}")
     return "".join(partes).strip()
+
+
+# --- Consulta a la ficha publica del portal (RF-2.3) ----------------------
+
+
+def consulta_portal_de(s: Session, codigo: str) -> ConsultaPortal | None:
+    """La ultima consulta guardada para esta licitacion, si existe."""
+    codigo = codigo.strip().upper()
+    return s.execute(
+        select(ConsultaPortal).where(ConsultaPortal.licitacion_codigo == codigo)
+    ).scalar_one_or_none()
+
+
+def consultar_portal(s: Session, codigo: str) -> ConsultaPortal:
+    """Va a la ficha publica, guarda lo leido y devuelve la fila.
+
+    Falla visiblemente: si el portal rechaza la consulta, el estado y el
+    mensaje quedan guardados y se muestran en pantalla. No se reintenta con
+    otra identidad.
+    """
+    codigo = codigo.strip().upper()
+    ficha = obtener_portal().obtener_ficha(codigo)
+
+    fila = consulta_portal_de(s, codigo)
+    if fila is None:
+        fila = ConsultaPortal(licitacion_codigo=codigo)
+        s.add(fila)
+
+    fila.estado = str(ficha.estado)
+    fila.mensaje = ficha.mensaje
+    fila.url_ficha = ficha.url_ficha
+    # Un enlace nuevo reemplaza al viejo; si esta vez no vino, se conserva el
+    # anterior: sigue siendo mejor que nada para el operador.
+    if ficha.url_anexos:
+        fila.url_anexos = ficha.url_anexos
+    if ficha.texto:
+        fila.texto_ficha = ficha.texto
+        fila.recortes_personales = ficha.recortes_personales
+    if ficha.reclamos_pago_12m is not None:
+        fila.reclamos_pago_12m = ficha.reclamos_pago_12m
+    if ficha.datos:
+        fila.campos = dict(ficha.datos)
+    fila.consultado_en = ficha.consultado_en or ahora_utc()
+
+    s.flush()
+    registrar(
+        s,
+        accion="consultar_portal",
+        entidad="licitacion",
+        entidad_id=codigo,
+        campo="ficha_portal",
+        valor_nuevo=str(ficha.estado),
+        motivo=(
+            f"{len(ficha.datos)} campos leidos, "
+            f"{ficha.recortes_personales} datos de contacto omitidos"
+        ),
+        modulo="m2_documentos",
+    )
+    log.info(
+        "ficha del portal consultada",
+        extra={
+            "codigo": codigo,
+            "estado": str(ficha.estado),
+            "campos": len(ficha.datos),
+        },
+    )
+    return fila
