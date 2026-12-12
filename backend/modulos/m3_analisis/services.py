@@ -93,7 +93,7 @@ def _contexto_documental(codigo: str) -> tuple[str, int, list]:
     el modelo los lee. Solo se incluyen si NO hay texto, porque mandar PDF
     cuesta decenas de veces mas tokens que el mismo contenido en texto.
     """
-    from backend.conectores.ia.base import ArchivoAdjunto
+    from backend.conectores.ia.base import ArchivoAdjunto, OrigenDocumento
 
     ficha = buscar("documentos_texto", codigo)
     if ficha is None:
@@ -107,7 +107,21 @@ def _contexto_documental(codigo: str) -> tuple[str, int, list]:
         # Solo entonces vale la pena pagar el PDF: sin esto, unas bases
         # escaneadas no se podrian analizar en absoluto.
         for e in (ficha.datos.get("escaneados") or [])[:5]:
-            adjuntos.append(ArchivoAdjunto(nombre=e["nombre"], datos=e["datos"]))
+            # Solo los que el sistema bajo del portal publico se mandan a
+            # ciegas. Uno subido a mano podria ser cualquier cosa, incluida
+            # una planilla con nombres: ese lo bloquea la guarda.
+            publico = e.get("origen") == "portal"
+            adjuntos.append(
+                ArchivoAdjunto(
+                    nombre=e["nombre"],
+                    datos=e["datos"],
+                    origen=(
+                        OrigenDocumento.PORTAL_PUBLICO
+                        if publico
+                        else OrigenDocumento.INTERNO
+                    ),
+                )
+            )
 
     return texto, con_texto, adjuntos
 
@@ -360,10 +374,10 @@ def preguntar(s: Session, codigo: str, pregunta: str) -> MensajeChat:
         mensaje.error = "La pregunta está vacía."
         return mensaje
 
-    texto, n_docs, _ = _contexto_documental(codigo)
-    mensaje.documentos_usados = n_docs
+    texto, n_docs, adjuntos = _contexto_documental(codigo)
+    mensaje.documentos_usados = n_docs or len(adjuntos)
 
-    if not texto.strip():
+    if not texto.strip() and not adjuntos:
         mensaje.error = (
             "No hay documentos cargados para esta licitación. El chat solo "
             "responde con lo que esté en las bases, así que primero hay que "
@@ -371,9 +385,17 @@ def preguntar(s: Session, codigo: str, pregunta: str) -> MensajeChat:
         )
         return mensaje
 
+    if not texto.strip():
+        # Las bases son fotos. Se mandan los PDF tal cual y el modelo los lee.
+        texto = _nombres_de(adjuntos)
+
     try:
         r = obtener_llm().conversar_sobre(
-            pregunta, texto, OrigenDocumento.PORTAL_PUBLICO, referencia=codigo
+            pregunta,
+            texto,
+            OrigenDocumento.PORTAL_PUBLICO,
+            referencia=codigo,
+            adjuntos=adjuntos,
         )
     except DatoSensibleBloqueado as exc:
         mensaje.error = f"Bloqueado por seguridad: {exc}"

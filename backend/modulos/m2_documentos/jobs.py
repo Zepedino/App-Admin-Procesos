@@ -39,7 +39,15 @@ def _texto_de_licitacion(codigo: str) -> FichaResumen | None:
             if a.estado_texto != EstadoTexto.SIN_TEXTO:
                 continue
             try:
-                escaneados.append({"nombre": a.nombre, "datos": almacen.leer(a.ruta)})
+                escaneados.append(
+                    {
+                        "nombre": a.nombre,
+                        "datos": almacen.leer(a.ruta),
+                        # Un escaneado va CIEGO al modelo: su procedencia es
+                        # la unica garantia de que es publico (regla dura n.1).
+                        "origen": str(a.origen),
+                    }
+                )
             except Exception:
                 log.exception("no se pudo leer un escaneado",
                               extra={"anexo": a.nombre[:50]})

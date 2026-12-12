@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
@@ -57,7 +58,13 @@ def detectar_datos_sensibles(texto: str) -> list[str]:
     return [etiqueta for etiqueta, patron in PATRONES_SENSIBLES if patron.search(texto)]
 
 
-def verificar_documento_publico(texto: str, origen: OrigenDocumento, *, referencia: str = "") -> None:
+def verificar_documento_publico(
+    texto: str,
+    origen: OrigenDocumento,
+    *,
+    referencia: str = "",
+    adjuntos: Sequence[ArchivoAdjunto] | None = None,
+) -> None:
     """Guarda de la regla dura n.1. Lanza DatoSensibleBloqueado si no procede.
 
     Se llama SIEMPRE antes de mandar cualquier texto a un LLM. No hay ruta
@@ -65,7 +72,26 @@ def verificar_documento_publico(texto: str, origen: OrigenDocumento, *, referenc
 
     El tier gratuito de Gemini puede usar los datos para entrenar (PRD seccion 4.4).
     Esto no es una precaución teórica.
+
+    **Los adjuntos van ciegos.** Un PDF escaneado no tiene texto que
+    inspeccionar: se manda tal cual y el modelo lo lee. `detectar_datos_sensibles`
+    no puede verlo. Por eso cada adjunto debe declarar una procedencia pública;
+    si no, se bloquea. Es la única garantía que queda cuando no hay texto.
     """
+    for adjunto in adjuntos or ():
+        if not adjunto.origen.puede_ir_al_llm:
+            log.error(
+                "bloqueado envío de un adjunto sin procedencia pública",
+                extra={"adjunto": adjunto.nombre, "origen": str(adjunto.origen)},
+            )
+            raise DatoSensibleBloqueado(
+                f"«{adjunto.nombre}» es un documento escaneado y no se puede "
+                "revisar su contenido antes de enviarlo. Solo se envían "
+                "escaneados que el sistema bajó del portal público.",
+                origen=str(adjunto.origen),
+                referencia=adjunto.nombre,
+            )
+
     if not origen.puede_ir_al_llm:
         raise DatoSensibleBloqueado(
             "el documento no es público; no puede enviarse a un servicio de IA",
@@ -175,6 +201,9 @@ class ArchivoAdjunto:
     nombre: str
     datos: bytes
     mime: str = "application/pdf"
+    #: De donde salio. Un adjunto va CIEGO al modelo (no hay texto que
+    #: inspeccionar), asi que su procedencia es la unica garantia que queda.
+    origen: OrigenDocumento = OrigenDocumento.INTERNO
 
 
 @dataclass(slots=True)
@@ -207,13 +236,17 @@ class LLMProvider(ABC):
         una implementación nueva no pueda saltarse la verificación por descuido.
         """
         verificar_documento_publico(
-            solicitud.texto, solicitud.origen, referencia=solicitud.referencia
+            solicitud.texto,
+            solicitud.origen,
+            referencia=solicitud.referencia,
+            adjuntos=solicitud.adjuntos,
         )
         return self._analizar(solicitud)
 
     def conversar_sobre(
         self, pregunta: str, contexto: str, origen: OrigenDocumento,
         *, referencia: str = "",
+        adjuntos: Sequence[ArchivoAdjunto] | None = None,
     ) -> ResultadoIA:
         """Punto de entrada del chat. Aplica la guarda igual que `analizar`.
 
@@ -222,10 +255,21 @@ class LLMProvider(ABC):
         cualquier otro envío al modelo. Una puerta de atrás sin guarda sería
         justo por donde se colarían los datos que no deben salir.
         """
-        verificar_documento_publico(contexto, origen, referencia=referencia)
-        return self.conversar(pregunta, contexto, referencia=referencia)
+        verificar_documento_publico(
+            contexto, origen, referencia=referencia, adjuntos=adjuntos
+        )
+        return self.conversar(
+            pregunta, contexto, referencia=referencia, adjuntos=list(adjuntos or [])
+        )
 
-    def conversar(self, pregunta: str, contexto: str, *, referencia: str = "") -> ResultadoIA:
+    def conversar(
+        self,
+        pregunta: str,
+        contexto: str,
+        *,
+        referencia: str = "",
+        adjuntos: list[ArchivoAdjunto] | None = None,
+    ) -> ResultadoIA:
         """Responde una pregunta sobre un contexto. Implementación opcional."""
         return ResultadoIA(
             error="Este proveedor de IA no admite conversación."

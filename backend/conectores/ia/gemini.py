@@ -211,7 +211,14 @@ class ProveedorGemini(LLMProvider):
                      extra={"original": len(solicitud.texto), "enviado": MAX_CARACTERES})
         return resultado
 
-    def conversar(self, pregunta: str, contexto: str, *, referencia: str = "") -> ResultadoIA:
+    def conversar(
+        self,
+        pregunta: str,
+        contexto: str,
+        *,
+        referencia: str = "",
+        adjuntos: list | None = None,
+    ) -> ResultadoIA:
         """Responde una pregunta usando SOLO el contexto dado.
 
         El prompt exige citar documento y pagina, y admitir cuando la respuesta
@@ -226,7 +233,9 @@ class ProveedorGemini(LLMProvider):
             pregunta=pregunta.strip(),
         )
         try:
-            salida, meta = self._pedir(prompt)
+            # Los escaneados van tal cual: sin esto, una licitacion cuyas
+            # bases son fotos no se podria consultar en absoluto.
+            salida, meta = self._pedir(prompt, adjuntos=adjuntos or [])
         except RuntimeError as exc:
             return ResultadoIA(modelo=self._modelo, error=str(exc))
 

@@ -270,3 +270,127 @@ def test_el_estado_de_la_ia_se_refleja_en_pantalla(cliente):
     assert pagina.status_code == 200
     texto = pagina.text.lower()
     assert "gemini" in texto or "ia activa" in texto
+
+
+# --- Regla dura n.1 con documentos escaneados -----------------------------
+
+
+def test_un_escaneado_del_portal_puede_ir_al_modelo():
+    """Lo que el sistema bajo del portal publico es, por construccion, publico."""
+    from backend.conectores.ia.base import (
+        ArchivoAdjunto,
+        OrigenDocumento,
+        verificar_documento_publico,
+    )
+
+    adjunto = ArchivoAdjunto(
+        nombre="bases.pdf",
+        datos=b"%PDF-1.4 contenido escaneado",
+        origen=OrigenDocumento.PORTAL_PUBLICO,
+    )
+    # No lanza.
+    verificar_documento_publico(
+        "texto publico", OrigenDocumento.PORTAL_PUBLICO, adjuntos=[adjunto]
+    )
+
+
+def test_un_escaneado_subido_a_mano_queda_bloqueado():
+    """Un PDF escaneado va CIEGO al modelo: no hay texto que inspeccionar.
+
+    Antes pasaba cualquier cosa, porque la guarda solo miraba el texto y un
+    escaneado no tiene. Una planilla de sueldos escaneada habria salido al
+    modelo sin que nada la parara.
+    """
+    import pytest
+
+    from backend.conectores.ia.base import (
+        ArchivoAdjunto,
+        DatoSensibleBloqueado,
+        OrigenDocumento,
+        verificar_documento_publico,
+    )
+
+    sospechoso = ArchivoAdjunto(
+        nombre="planilla_sueldos_escaneada.pdf",
+        datos=b"%PDF-1.4 lo que sea",
+        origen=OrigenDocumento.INTERNO,
+    )
+    with pytest.raises(DatoSensibleBloqueado) as exc:
+        verificar_documento_publico(
+            "texto publico", OrigenDocumento.PORTAL_PUBLICO, adjuntos=[sospechoso]
+        )
+    assert "planilla_sueldos_escaneada.pdf" in str(exc.value)
+
+
+def test_la_guarda_corre_por_contrato_tambien_con_adjuntos():
+    """Ninguna implementacion nueva puede saltarse la revision de adjuntos."""
+    import pytest
+
+    from backend.conectores.ia.base import (
+        ArchivoAdjunto,
+        DatoSensibleBloqueado,
+        LLMProvider,
+        OrigenDocumento,
+        ResultadoIA,
+        SolicitudAnalisis,
+    )
+
+    class Descuidado(LLMProvider):
+        def _analizar(self, solicitud):
+            return ResultadoIA(resumen="no deberia llegar aqui")
+
+        def estado(self):
+            return {}
+
+    solicitud = SolicitudAnalisis(
+        tarea="resumen_bases",
+        texto="texto publico",
+        origen=OrigenDocumento.PORTAL_PUBLICO,
+        adjuntos=[
+            ArchivoAdjunto(
+                nombre="interno.pdf", datos=b"x", origen=OrigenDocumento.INTERNO
+            )
+        ],
+    )
+    with pytest.raises(DatoSensibleBloqueado):
+        Descuidado().analizar(solicitud)
+
+
+def test_el_chat_no_dice_que_no_hay_documentos_cuando_son_escaneados(monkeypatch):
+    """Decir "carga las bases" con las bases ya cargadas manda a la nada.
+
+    Pasaba cuando todos los documentos eran fotos: el chat solo miraba el
+    texto, y un escaneado no tiene. El mensaje era literalmente falso.
+    """
+    from backend.conectores.ia.base import ArchivoAdjunto, OrigenDocumento
+    from backend.modulos.m3_analisis import services as m3
+
+    adjunto = ArchivoAdjunto(
+        nombre="bases_escaneadas.pdf",
+        datos=b"%PDF-1.4 foto",
+        origen=OrigenDocumento.PORTAL_PUBLICO,
+    )
+    monkeypatch.setattr(
+        m3, "_contexto_documental", lambda codigo: ("", 0, [adjunto])
+    )
+
+    enviados = {}
+
+    class LLMEspia:
+        def conversar_sobre(self, pregunta, contexto, origen, *, referencia="",
+                            adjuntos=None):
+            from backend.conectores.ia.base import ResultadoIA
+
+            enviados["adjuntos"] = list(adjuntos or [])
+            return ResultadoIA(texto_libre="respuesta", modelo="espia")
+
+    monkeypatch.setattr(m3, "obtener_llm", lambda: LLMEspia())
+
+    from backend.nucleo.db import sesion
+
+    with sesion() as s:
+        mensaje = m3.preguntar(s, "9999-TEST-LP26", "¿de qué se trata?")
+
+    assert mensaje.error is None or "no hay documentos" not in (mensaje.error or "").lower()
+    assert mensaje.respuesta == "respuesta"
+    assert len(enviados["adjuntos"]) == 1, "el escaneado no llego al modelo"
