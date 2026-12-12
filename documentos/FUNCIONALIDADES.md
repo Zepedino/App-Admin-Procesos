@@ -1,8 +1,10 @@
 # Qué hace el sistema hoy
 
 Entregable de avance. Aquí solo está **lo que funciona y se puede mostrar**: cada
-punto se ha ejecutado contra la API real de Mercado Público, contra documentos
-reales y contra Gemini. Lo que falta se dice al final, con el mismo detalle.
+punto se ha ejecutado contra la API real de Mercado Público, contra el portal real,
+contra documentos reales y contra Gemini. Lo que falta se dice al final, con el
+mismo detalle, y se distingue lo que depende de una decisión de lo que depende de
+un tercero.
 
 ---
 
@@ -231,7 +233,7 @@ sin pisarse y que nada se digite dos veces.
 
 | Qué tiene | Detalle |
 |---|---|
-| **17 tablas, 260 campos** | Licitaciones, organismos, anexos y sus versiones, análisis, datos extraídos, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
+| **18 tablas, 275 campos** | Licitaciones, organismos, anexos y sus versiones, consultas al portal, análisis, datos extraídos, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
 | Esquema versionado | Cada cambio del modelo queda como migración. Una instalación nueva y una que ya tenía datos terminan con el mismo esquema, sin tocar nada a mano |
 | El mismo código, dos motores | SQLite para trabajar en un computador sin instalar nada; PostgreSQL para producción |
 | Fechas siempre en la misma zona | Las fechas se guardan y se comparan en UTC |
@@ -254,6 +256,7 @@ Tres ejemplos concretos:
 Guardar las fechas en una sola zona horaria parece un detalle: sin eso, el
 detector de adendas informaba cambios que no habían ocurrido en cada
 sincronización.
+
 ---
 
 ## Cómo se usa
@@ -269,7 +272,8 @@ No hace falta escribir ningún comando.
 
 ## Estado de construcción
 
-**Operativo:** radar, documentos, análisis con IA, chat, procesos documentados.
+**Operativo:** radar, documentos, lectura de la ficha pública del portal, análisis
+con IA, chat, procesos documentados.
 **145 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
 
 **Lo que falta, y por qué:**
@@ -283,6 +287,10 @@ No hace falta escribir ningún comando.
 | Registro de multas | Siguiente fase |
 | Control de acceso por usuario | La matriz de permisos existe y está probada; falta el inicio de sesión |
 
-Las cuatro primeras **no son problemas técnicos**: son decisiones de negocio que
-hay que tomar antes de programarlas. Construirlas sin esa información daría un
-sistema que no se usa.
+**Las tres primeras no son problemas técnicos**: son decisiones de negocio que hay
+que tomar antes de programarlas. Construirlas sin esa información daría un sistema
+que no se usa.
+
+La cuarta es distinta y ya está resuelta hasta donde se puede: el portal reserva
+esa página a un navegador de persona y el sistema lo respeta. Para levantarla hay
+que pedir acceso autorizado a ChileCompra, no programar nada.
