@@ -65,7 +65,8 @@ backend/              todo lo que hace
   conectores/         adaptadores al mundo externo, intercambiables por contrato
     mercado_publico/  API de ChileCompra (+ proveedor de fixtures)
     ia/               LLM, con las reglas duras del §2 implementadas
-    portal/           ficha pública y anexos del portal (RF-2.3; de a uno, nunca el zip con captcha)
+    portal/           ficha pública, anexos y cuadro de ofertas (RF-2.3;
+                      de a uno, nunca el zip con captcha; el RUT de personas no cruza)
     archivos/         almacenamiento versionado por hash
     avisos/           correo, WhatsApp, consola
   modulos/            un paquete por módulo del PRD (m0_procesos … m11_documental)

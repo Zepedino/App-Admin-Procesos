@@ -239,3 +239,35 @@ def _vacio():
     from backend.conectores.portal.base import ResultadoDescarga
 
     return ResultadoDescarga(codigo="a", estado=EstadoConsulta.OK)
+
+
+# --- Cuadro de ofertas ------------------------------------------------------
+
+
+def test_el_cuadro_sabe_cuando_hay_itemizado_de_verdad():
+    from backend.conectores.portal import Comparativa, EstadoConsulta, LineaPortal
+
+    una = Comparativa(
+        codigo="x", estado=EstadoConsulta.OK, lineas=(LineaPortal(numero=1),)
+    )
+    assert una.itemizada is False
+
+    varias = Comparativa(
+        codigo="x",
+        estado=EstadoConsulta.OK,
+        lineas=(LineaPortal(numero=1), LineaPortal(numero=2)),
+    )
+    assert varias.itemizada is True
+
+
+def test_el_cuadro_no_lleva_rut_en_su_contrato():
+    """El RUT se descarta dentro del conector y no cruza su borde.
+
+    Muchos oferentes del rubro son personas naturales. Si `OfertaPortal`
+    tuviera un campo de RUT, tarde o temprano alguien lo llenaria.
+    """
+    from backend.conectores.portal import OfertaPortal
+
+    campos = set(OfertaPortal.__dataclass_fields__)
+    assert not {c for c in campos if "rut" in c.lower() or "run" in c.lower()}
+    assert "proveedor" in campos, "el nombre si se guarda: sin el no se compara"

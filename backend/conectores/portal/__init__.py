@@ -10,8 +10,11 @@ import functools
 
 from backend.conectores.portal.base import (
     AnexoDescargado,
+    Comparativa,
     EstadoConsulta,
     FichaPortal,
+    LineaPortal,
+    OfertaPortal,
     PortalBloqueado,
     PortalDeshabilitado,
     PortalProvider,
@@ -25,8 +28,11 @@ log = obtener_logger(__name__)
 
 __all__ = [
     "AnexoDescargado",
+    "Comparativa",
     "EstadoConsulta",
     "FichaPortal",
+    "LineaPortal",
+    "OfertaPortal",
     "PortalBloqueado",
     "PortalDeshabilitado",
     "PortalProvider",

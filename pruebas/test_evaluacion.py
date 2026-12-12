@@ -146,3 +146,64 @@ def test_la_pantalla_de_competencia_responde(cliente):
     r = cliente.get("/analisis/competencia/historial")
     assert r.status_code == 200
     assert "Competencia" in r.text
+
+
+# --- Cuadro de ofertas del portal (dato duro, sin IA) -----------------------
+
+
+def test_una_sola_linea_no_es_un_itemizado(sesion_prueba):
+    """Decirlo importa: con una linea el desglose repite el total."""
+    from backend.modulos.m3_analisis.models import CuadroDeOfertas
+
+    c = CuadroDeOfertas(licitacion_codigo="x", lineas=[{"numero": 1}])
+    assert c.itemizado is False
+    c.lineas = [{"numero": 1}, {"numero": 2}]
+    assert c.itemizado is True
+
+
+def test_marca_cual_oferta_fue_la_mas_barata():
+    from backend.modulos.m3_analisis.models import CuadroDeOfertas
+
+    c = CuadroDeOfertas(
+        licitacion_codigo="x",
+        ofertas=[
+            {"proveedor": "Caro", "total": 452_173_913},
+            {"proveedor": "Barato", "total": 450_000_000},
+        ],
+    )
+    assert c.mas_barato == "Barato"
+
+
+def test_avisa_si_el_portal_y_el_acta_no_coinciden():
+    """Dos fuentes que discrepan es justo lo que hay que ver antes de ofertar."""
+    from backend.modulos.m3_analisis.models import CuadroDeOfertas
+    from backend.modulos.m3_analisis.services import discrepancias_de_monto
+
+    cuadro = CuadroDeOfertas(
+        licitacion_codigo="x",
+        ofertas=[{"proveedor": "Gonzalo A.", "total": 452_173_913}],
+    )
+    ofertas = [
+        OfertaEvaluada(
+            licitacion_codigo="x", nombre="Gonzalo A.", monto_ofertado=500_000_000
+        )
+    ]
+    avisos = discrepancias_de_monto(cuadro, ofertas)
+    assert len(avisos) == 1
+    assert "452.173.913" in avisos[0] and "500.000.000" in avisos[0]
+
+
+def test_no_avisa_cuando_coinciden():
+    from backend.modulos.m3_analisis.models import CuadroDeOfertas
+    from backend.modulos.m3_analisis.services import discrepancias_de_monto
+
+    cuadro = CuadroDeOfertas(
+        licitacion_codigo="x",
+        ofertas=[{"proveedor": "Gonzalo A.", "total": 452_173_913}],
+    )
+    ofertas = [
+        OfertaEvaluada(
+            licitacion_codigo="x", nombre="Gonzalo A.", monto_ofertado=452_173_913
+        )
+    ]
+    assert discrepancias_de_monto(cuadro, ofertas) == []

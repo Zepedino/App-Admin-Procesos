@@ -167,6 +167,15 @@ class PortalProvider(ABC):
         """
 
     @abstractmethod
+    def obtener_comparativa(self, codigo: str) -> Comparativa:
+        """Lee el cuadro de ofertas de una licitacion ya abierta.
+
+        Solo existe despues de la apertura publica. Antes de esa fecha el
+        portal no lo publica, y eso no es un error: es que todavia no hay
+        nada que comparar.
+        """
+
+    @abstractmethod
     def descargar_anexos(
         self, codigo: str, *, maximo: int | None = None
     ) -> ResultadoDescarga:
@@ -213,3 +222,53 @@ class ResultadoDescarga:
     @property
     def descargados(self) -> int:
         return len(self.archivos)
+
+
+# --- Cuadro de ofertas: lo que el portal publica tras la apertura -----------
+#
+# Es otra zona del portal, distinta de los anexos del comprador. Tras la
+# apertura publica, por cada oferente:
+#   - el total ofertado y el estado de la oferta,
+#   - que TIPOS de anexo subio (economicos, tecnicos, garantias...),
+#   - y el cuadro comparativo POR LINEA, que desglosa precio unitario y monto
+#     cuando la licitacion tiene varias lineas de producto.
+#
+# El RUT de los oferentes aparece en esa pagina y NO se guarda: muchos son
+# personas naturales. El nombre si, porque sin el no se sabe contra quien se
+# compite.
+
+
+@dataclass(frozen=True, slots=True)
+class OfertaPortal:
+    """Una oferta, tal como la publica el cuadro de ofertas."""
+
+    proveedor: str
+    total: int | None = None
+    estado: str = ""
+    anexos: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class LineaPortal:
+    """Una linea de producto con lo que oferto cada proveedor."""
+
+    numero: int
+    nombre: str = ""
+    cantidad: str = ""
+    especificaciones: str = ""
+    precios: tuple[dict, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Comparativa:
+    codigo: str
+    estado: EstadoConsulta
+    ofertas: tuple[OfertaPortal, ...] = ()
+    lineas: tuple[LineaPortal, ...] = ()
+    mensaje: str = ""
+    recortes_personales: int = 0
+
+    @property
+    def itemizada(self) -> bool:
+        """Varias lineas: el desglose dice algo que el total no dice."""
+        return len(self.lineas) > 1

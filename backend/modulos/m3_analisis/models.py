@@ -280,3 +280,37 @@ class OfertaEvaluada(ModeloBase, Auditable):
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<Oferta {self.nombre[:28]} {self.puntaje_total}>"
+
+
+class CuadroDeOfertas(ModeloBase):
+    """Lo que el portal publica tras la apertura: quien oferto cuanto.
+
+    Separado de `EvaluacionLicitacion` a proposito. El cuadro de ofertas es
+    dato duro del portal; la evaluacion la extrae un modelo del acta. Si se
+    mezclaran en una tabla no se podria saber cual dato viene de donde, y la
+    regla es que ningun dato de IA se muestre sin su origen al lado.
+    """
+
+    __tablename__ = "cuadros_de_ofertas"
+
+    licitacion_codigo: Mapped[str] = mapped_column(String(40), index=True, unique=True)
+    estado: Mapped[str] = mapped_column(String(30), default="ok")
+    mensaje: Mapped[str] = mapped_column(Text, default="")
+    # [{proveedor, total, estado, anexos: [...]}]
+    ofertas: Mapped[list] = mapped_column(JSON, default=list)
+    # [{numero, nombre, cantidad, especificaciones, precios: [...]}]
+    lineas: Mapped[list] = mapped_column(JSON, default=list)
+    recortes_personales: Mapped[int] = mapped_column(Integer, default=0)
+    traido_en: Mapped[datetime | None] = mapped_column(FechaHoraUTC, default=None)
+
+    @property
+    def itemizado(self) -> bool:
+        """Varias lineas: el desglose dice algo que el total no dice."""
+        return len(self.lineas or []) > 1
+
+    @property
+    def mas_barato(self) -> str:
+        con_total = [o for o in (self.ofertas or []) if o.get("total")]
+        if not con_total:
+            return ""
+        return min(con_total, key=lambda o: o["total"])["proveedor"]

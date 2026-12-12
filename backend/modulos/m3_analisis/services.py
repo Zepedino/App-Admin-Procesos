@@ -14,8 +14,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.conectores.ia import OrigenDocumento, SolicitudAnalisis, obtener_llm
+from backend.conectores.portal import obtener_portal
 from backend.modulos.m3_analisis.models import (
     Analisis,
+    CuadroDeOfertas,
     DatoExtraido,
     EstadoAnalisis,
     EvaluacionLicitacion,
@@ -707,3 +709,97 @@ def resumen_competencia(s: Session) -> dict:
         "comparables": comparables,
         "gano_el_mas_barato": gano_el_mas_barato,
     }
+
+
+def cuadro_de(s: Session, codigo: str) -> CuadroDeOfertas | None:
+    codigo = codigo.strip().upper()
+    return s.execute(
+        select(CuadroDeOfertas).where(CuadroDeOfertas.licitacion_codigo == codigo)
+    ).scalar_one_or_none()
+
+
+def traer_cuadro_de_ofertas(s: Session, codigo: str) -> CuadroDeOfertas:
+    """Trae del portal quien oferto cuanto, y el desglose por linea.
+
+    Dato duro: no pasa por el modelo. Sirve ademas para contrastar lo que la
+    IA leyo del acta — si los montos no coinciden, uno de los dos esta mal y
+    conviene saberlo antes de usarlo para decidir un precio.
+    """
+    codigo = codigo.strip().upper()
+    c = obtener_portal().obtener_comparativa(codigo)
+
+    fila = cuadro_de(s, codigo)
+    if fila is None:
+        fila = CuadroDeOfertas(licitacion_codigo=codigo)
+        s.add(fila)
+
+    fila.estado = str(c.estado)
+    fila.mensaje = c.mensaje
+    fila.recortes_personales = c.recortes_personales
+    fila.traido_en = ahora_utc()
+    fila.ofertas = [
+        {
+            "proveedor": o.proveedor,
+            "total": o.total,
+            "estado": o.estado,
+            "anexos": list(o.anexos),
+        }
+        for o in c.ofertas
+    ]
+    fila.lineas = [
+        {
+            "numero": ln.numero,
+            "nombre": ln.nombre,
+            "cantidad": ln.cantidad,
+            "especificaciones": ln.especificaciones,
+            "precios": [dict(p) for p in ln.precios],
+        }
+        for ln in c.lineas
+    ]
+    s.flush()
+
+    registrar(
+        s,
+        accion="traer_cuadro_de_ofertas",
+        entidad="licitacion",
+        entidad_id=codigo,
+        campo="cuadro_de_ofertas",
+        valor_nuevo=f"{len(fila.ofertas)} ofertas, {len(fila.lineas)} líneas",
+        motivo=f"estado {c.estado}; {c.recortes_personales} RUT descartados",
+        modulo="m3_analisis",
+    )
+    log.info(
+        "cuadro de ofertas traído",
+        extra={"codigo": codigo, "ofertas": len(fila.ofertas)},
+    )
+    return fila
+
+
+def discrepancias_de_monto(
+    cuadro: CuadroDeOfertas | None, ofertas: list[OfertaEvaluada]
+) -> list[str]:
+    """Montos del portal contra montos que la IA leyó del acta.
+
+    Cuando no coinciden hay que mirar antes de usarlos: el portal es el dato
+    duro, pero el acta puede traer un monto distinto (con impuestos, o
+    corregido), y esa diferencia suele importar.
+    """
+    if cuadro is None:
+        return []
+    del_portal = {
+        (o.get("proveedor") or "").strip().lower()[:14]: o.get("total")
+        for o in (cuadro.ofertas or [])
+        if o.get("total")
+    }
+    avisos = []
+    for o in ofertas:
+        if not o.monto_ofertado:
+            continue
+        clave = (o.nombre or "").strip().lower()[:14]
+        suyo = del_portal.get(clave)
+        if suyo and suyo != o.monto_ofertado:
+            avisos.append(
+                f"{o.nombre}: el portal dice ${suyo:,} y el acta ${o.monto_ofertado:,}"
+                .replace(",", ".")
+            )
+    return avisos

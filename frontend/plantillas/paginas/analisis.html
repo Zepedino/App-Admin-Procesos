@@ -211,6 +211,124 @@
     {% endif %}
   </div>
 
+  {# ── Cuadro de ofertas del portal: dato duro, sin IA ──────────────────── #}
+  <div class="tarjeta">
+    <div class="entre">
+      <h2 class="mb0">Qué ofertó cada uno <span class="pequeno tenue">· del portal</span></h2>
+      <form method="post" action="/analisis/{{ codigo }}/cuadro">
+        <button class="boton" type="submit">
+          {{ 'Volver a traer' if cuadro else 'Traer el cuadro de ofertas' }}
+        </button>
+      </form>
+    </div>
+
+    {% if request.query_params.get('cuadro') %}
+      <div class="aviso info mt">
+        <strong>Trayendo el cuadro de ofertas del portal.</strong> Son varias
+        páginas y se piden espaciadas. Recarga en un minuto.
+      </div>
+    {% endif %}
+
+    {% if not cuadro %}
+      <p class="pequeno tenue mt">
+        Tras la apertura pública el portal publica el total de cada oferta y el
+        desglose por línea. <strong>No pasa por el modelo</strong>: es dato
+        directo del portal, y sirve para contrastar lo que la IA leyó del acta.
+      </p>
+    {% elif cuadro.mensaje %}
+      <div class="aviso atencion mt">{{ cuadro.mensaje }}</div>
+    {% else %}
+
+      {% if discrepancias %}
+        <div class="aviso critico mt">
+          <strong>El portal y el acta no dicen lo mismo.</strong>
+          <ul class="mb0">
+            {% for d in discrepancias %}<li>{{ d }}</li>{% endfor %}
+          </ul>
+          Mira el documento antes de usar estos montos para decidir un precio.
+        </div>
+      {% endif %}
+
+      <table class="tabla pequeno mt">
+        <thead>
+          <tr>
+            <th>Oferente</th>
+            <th style="text-align:right">Total ofertado</th>
+            <th>Estado</th>
+            <th>Anexos que subió</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in cuadro.ofertas %}
+            <tr>
+              <td>
+                {{ o.proveedor }}
+                {% if o.proveedor == cuadro.mas_barato %}
+                  <span class="pequeno tenue">· el más barato</span>
+                {% endif %}
+              </td>
+              <td style="text-align:right">
+                {% if o.total %}${{ "{:,}".format(o.total)|replace(",", ".") }}{% else %}—{% endif %}
+              </td>
+              <td>{{ o.estado }}</td>
+              <td class="pequeno">{{ (o.anexos or [])|join(', ') or '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if cuadro.lineas %}
+        <h3 class="mt">Desglose por línea</h3>
+        {% if not cuadro.itemizado %}
+          <p class="pequeno tenue">
+            Esta licitación se publicó como <strong>una sola línea</strong>, así
+            que el desglose coincide con el total. En una licitación de varias
+            líneas, aquí se ve cuánto puso cada oferente en cada una.
+          </p>
+        {% endif %}
+        {% for ln in cuadro.lineas %}
+          <table class="tabla pequeno mt">
+            <thead>
+              <tr>
+                <th colspan="4">
+                  Línea {{ ln.numero }}: {{ ln.nombre }}
+                  <span class="tenue">· cantidad {{ ln.cantidad }}</span>
+                </th>
+              </tr>
+              <tr>
+                <th>Oferente</th>
+                <th style="text-align:right">Cantidad</th>
+                <th style="text-align:right">Precio unitario</th>
+                <th style="text-align:right">Monto</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for pr in ln.precios %}
+                <tr>
+                  <td>{{ pr.proveedor }}</td>
+                  <td style="text-align:right">{{ pr.cantidad }}</td>
+                  <td style="text-align:right">
+                    {% if pr.precio_unitario %}{{ pr.moneda }}{{ "{:,}".format(pr.precio_unitario)|replace(",", ".") }}{% else %}—{% endif %}
+                  </td>
+                  <td style="text-align:right">
+                    {% if pr.monto %}{{ pr.moneda }}{{ "{:,}".format(pr.monto)|replace(",", ".") }}{% else %}—{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endfor %}
+      {% endif %}
+
+      <p class="pequeno tenue">
+        Dato directo del portal, sin IA. El RUT de los oferentes aparece en esa
+        página y no se guarda
+        {%- if cuadro.recortes_personales %} ({{ cuadro.recortes_personales }} descartados){% endif %}:
+        muchos del rubro son personas naturales.
+      </p>
+    {% endif %}
+  </div>
+
   {# ── Evaluacion comparativa: por que gano quien gano ──────────────────── #}
   <div class="tarjeta">
     <div class="entre">

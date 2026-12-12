@@ -236,15 +236,32 @@ Las actas leídas se acumulan y responden lo que una sola no puede:
   y el resto. Es la lista de dónde conviene trabajar.
 - **Contra quién se compite**, cuántas veces y con qué oferta media.
 
-### Lo que no se puede obtener, y por qué
+### Qué ofertó cada uno, directo del portal
 
-**El desglose itemizado del presupuesto de la competencia no está.** Las
-ofertas económicas detalladas no se publican: el portal publica el monto
-total, no las partidas, horas ni profesionales. Lo comprobamos sobre los
-documentos reales y el sistema lo dice en vez de inventarlo.
+Tras la apertura pública el portal publica un **cuadro de ofertas** que el
+sistema trae sin pasar por el modelo:
 
-Lo que sí se obtiene es el puntaje criterio a criterio, el monto total y el
-plazo de cada oferente — que es lo que explica el resultado.
+- El **total de cada oferente** y el estado de su oferta.
+- **Qué tipos de anexo subió** cada uno (económicos, técnicos, garantías).
+- El **desglose por línea**: precio unitario y monto de cada oferente en cada
+  línea de la compra.
+
+Son dos fuentes para el mismo dato —el portal y el acta que lee la IA— y
+**cuando no coinciden, la pantalla lo avisa**. Dos fuentes que discrepan es
+justo lo que hay que mirar antes de fijar un precio.
+
+### Hasta dónde llega el itemizado
+
+El desglose es **por línea de la compra**, no por partida de presupuesto.
+
+- Si la licitación se publicó con **una sola línea** —como el caso medido— el
+  desglose repite el total y no agrega nada. La pantalla lo dice, en vez de
+  aparentar un detalle que no existe.
+- Si tiene **varias líneas**, se ve cuánto puso cada oferente en cada una.
+
+Qué tan fino sea el detalle depende de los formularios que pidió el comprador,
+no del portal: en el caso medido, el formulario de oferta económica del
+adjudicado trae un valor global y un plazo, sin partidas.
 
 ### Datos de personas
 
@@ -312,7 +329,7 @@ sin pisarse y que nada se digite dos veces.
 
 | Qué tiene | Detalle |
 |---|---|
-| **18 tablas, 275 campos** | Licitaciones, organismos, anexos y sus versiones, consultas al portal, análisis, datos extraídos, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
+| **21 tablas, 315 campos** | Licitaciones, organismos, anexos y sus versiones, consultas al portal, análisis, datos extraídos, evaluaciones y ofertas comparadas, cuadro de ofertas del portal, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
 | Esquema versionado | Cada cambio del modelo queda como migración. Una instalación nueva y una que ya tenía datos terminan con el mismo esquema, sin tocar nada a mano |
 | El mismo código, dos motores | SQLite para trabajar en un computador sin instalar nada; PostgreSQL para producción |
 | Fechas siempre en la misma zona | Las fechas se guardan y se comparan en UTC |
@@ -354,7 +371,7 @@ No hace falta escribir ningún comando.
 **Operativo:** radar, descarga automática de anexos desde el portal, documentos,
 análisis con IA, comparación de ofertas y competencia, chat, procesos
 documentados.
-**161 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
+**167 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
 
 **Lo que falta, y por qué:**
 

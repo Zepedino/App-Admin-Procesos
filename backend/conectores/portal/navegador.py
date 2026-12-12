@@ -25,8 +25,11 @@ from urllib.parse import urljoin
 
 from backend.conectores.portal.base import (
     AnexoDescargado,
+    Comparativa,
     EstadoConsulta,
     FichaPortal,
+    LineaPortal,
+    OfertaPortal,
     PortalProvider,
     ResultadoDescarga,
     anonimizar_ficha,
@@ -35,6 +38,8 @@ from backend.nucleo.config import obtener_config
 from backend.nucleo.logging import obtener_logger
 
 log = obtener_logger(__name__)
+
+BASE_PORTAL = "https://www.mercadopublico.cl"
 
 URL_FICHA = (
     "https://www.mercadopublico.cl/Procurement/Modules/RFB/"
@@ -224,7 +229,223 @@ class _DescargaMixin:
         )
 
 
-class NavegadorPortal(_DescargaMixin, PortalProvider):
+# El cuadro de ofertas es un frameset: cada zona vive en su propio marco y
+# `body` del documento principal no existe. Por eso se busca por URL de marco
+# y no por selector de la pagina.
+_RE_CUADRO = re.compile(r'id="imgCuadroOferta"[^>]*href="([^"]+)"')
+_RE_MONTO = re.compile(r"[\d.]{4,}")
+_TIPOS_ANEXO = {
+    "EconomicAttachment": "económicos",
+    "TechnicalAttachment": "técnicos",
+    "AdminAttachment": "administrativos",
+    "WarrantyAttachment": "garantías",
+    "AffidavitAttachment": "declaración jurada",
+}
+
+
+def _entero(texto: str) -> int | None:
+    m = _RE_MONTO.search(texto or "")
+    if not m:
+        return None
+    digitos = m.group(0).replace(".", "")
+    return int(digitos) if digitos.isdigit() else None
+
+
+class _ComparativaMixin:
+    """El cuadro de ofertas: quien oferto cuanto, y el desglose por linea."""
+
+    def obtener_comparativa(self, codigo: str) -> Comparativa:
+        codigo = codigo.strip().upper()
+
+        if not self._cfg.habilitado:
+            return Comparativa(
+                codigo=codigo,
+                estado=EstadoConsulta.DESHABILITADO,
+                mensaje=(
+                    "La consulta al portal está desactivada. Pon "
+                    "SCRAPER_HABILITADO=true en el archivo .env."
+                ),
+            )
+        if not self._playwright_instalado():
+            return Comparativa(
+                codigo=codigo,
+                estado=EstadoConsulta.ERROR,
+                mensaje=(
+                    "Falta Playwright. Instálalo con: pip install playwright "
+                    "y después python -m playwright install chromium"
+                ),
+            )
+
+        with self._cerrojo:
+            sin_cupo = self._consumir_cupo(codigo)
+            if sin_cupo:
+                return Comparativa(
+                    codigo=codigo, estado=EstadoConsulta.ERROR, mensaje=sin_cupo
+                )
+            self._esperar_turno()
+            try:
+                return self._leer_cuadro(codigo)
+            except Exception as exc:  # falla visible, nunca en silencio
+                log.exception("el cuadro de ofertas falló", extra={"codigo": codigo})
+                return Comparativa(
+                    codigo=codigo,
+                    estado=EstadoConsulta.ERROR,
+                    mensaje=f"{type(exc).__name__}: {str(exc)[:300]}",
+                )
+
+    def _leer_cuadro(self, codigo: str) -> Comparativa:
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as pw:
+            navegador = pw.chromium.launch(headless=True)
+            try:
+                ctx = navegador.new_context(
+                    user_agent=self._cfg.user_agent_completo, locale="es-CL"
+                )
+                pagina = ctx.new_page()
+                pagina.goto(
+                    URL_FICHA.format(codigo=codigo),
+                    wait_until="domcontentloaded",
+                    timeout=90_000,
+                )
+                pagina.wait_for_timeout(3500)
+                m = _RE_CUADRO.search(pagina.content())
+                if not m:
+                    return Comparativa(
+                        codigo=codigo,
+                        estado=EstadoConsulta.OK,
+                        mensaje=(
+                            "El portal todavía no publica el cuadro de ofertas. "
+                            "Aparece después de la apertura pública: antes de "
+                            "esa fecha no hay nada que comparar."
+                        ),
+                    )
+                destino = BASE_PORTAL + m.group(1)
+                pagina.close()
+
+                cuadro = ctx.new_page()
+                cuadro.goto(destino, wait_until="networkidle", timeout=90_000)
+                cuadro.wait_for_timeout(6000)
+                if "/403" in cuadro.url:
+                    return Comparativa(
+                        codigo=codigo,
+                        estado=EstadoConsulta.RITMO,
+                        mensaje=(
+                            "El portal respondió 403: se está pidiendo demasiado "
+                            "seguido. Espera unos minutos y vuelve a intentarlo."
+                        ),
+                    )
+
+                ofertas, recortes = _ofertas_del_cuadro(cuadro)
+                lineas = _lineas_del_cuadro(cuadro)
+                return Comparativa(
+                    codigo=codigo,
+                    estado=EstadoConsulta.OK,
+                    ofertas=tuple(ofertas),
+                    lineas=tuple(lineas),
+                    recortes_personales=recortes,
+                )
+            finally:
+                navegador.close()
+
+
+def _ofertas_del_cuadro(cuadro) -> tuple[list[OfertaPortal], int]:
+    """Resumen de ofertas: total de cada uno y que anexos subio.
+
+    La tabla del portal anida, bajo cada oferente, una segunda tabla con los
+    iconos de sus anexos. Esas sub-filas tambien son `tr`, asi que hay que
+    quedarse solo con las que traen proveedor y total; si no, cada oferente
+    aparece tres veces.
+    """
+    marco = next((f for f in cuadro.frames if "SupplySummary" in f.url), None)
+    if marco is None:
+        return [], 0
+
+    ofertas: list[OfertaPortal] = []
+    recortes = 0
+
+    for fila in marco.locator("#grdSupplies > tbody > tr").all():
+        celdas = [c.strip() for c in fila.locator("td").all_inner_texts()]
+        if len(celdas) < 5:
+            continue
+        proveedor = celdas[1]
+        total = _entero(celdas[3])
+        if not proveedor or total is None:
+            continue  # sub-fila de anexos, no una oferta
+
+        # El RUT va en la primera celda y se descarta aqui: no cruza el borde
+        # del conector. Muchos oferentes del rubro son personas naturales.
+        if celdas[0]:
+            recortes += 1
+
+        # Los anexos se leen DENTRO de la fila, no en toda la pagina: si no,
+        # todos los oferentes saldrian con la misma lista.
+        propio = fila.inner_html()
+        ofertas.append(
+            OfertaPortal(
+                proveedor=proveedor[:200],
+                total=total,
+                estado=celdas[4][:60],
+                anexos=tuple(
+                    etiqueta
+                    for clave, etiqueta in _TIPOS_ANEXO.items()
+                    if clave in propio
+                ),
+            )
+        )
+    return ofertas, recortes
+
+
+def _lineas_del_cuadro(cuadro) -> list[LineaPortal]:
+    """Cuadro comparativo por linea: el desglose, cuando lo hay."""
+    cab = next((f for f in cuadro.frames if "OpeningHeader" in f.url), None)
+    if cab is None:
+        return []
+    try:
+        cab.locator("#BtnCuadroLinea").click(timeout=12_000)
+    except Exception:
+        return []
+    cuadro.wait_for_timeout(8000)
+
+    marco = next(
+        (f for f in cuadro.frames if "ComparativeTableByLine" in f.url), None
+    )
+    if marco is None:
+        return []
+
+    texto = marco.locator("body").inner_text(timeout=12_000)
+    lineas: list[LineaPortal] = []
+    for numero, bloque in enumerate(
+        re.split(r"Clasificación ONU:", texto)[1:], start=1
+    ):
+        nombre = re.search(r"Nombre:\s*(.+)", bloque)
+        cantidad = re.search(r"Cantidad:\s*(.+)", bloque)
+        espec = re.search(r"Especificaciones del Comprador:\s*(.+)", bloque)
+        precios = []
+        for f in bloque.splitlines():
+            partes = [c.strip() for c in f.split("\t")]
+            # proveedor | oferta | especificaciones | cantidad | unitario | $ | monto
+            if len(partes) >= 7 and _entero(partes[-1]):
+                precios.append({
+                    "proveedor": partes[0][:200],
+                    "cantidad": partes[-4][:40],
+                    "precio_unitario": _entero(partes[-3]),
+                    "moneda": partes[-2][:12],
+                    "monto": _entero(partes[-1]),
+                })
+        lineas.append(
+            LineaPortal(
+                numero=numero,
+                nombre=(nombre.group(1).strip() if nombre else "")[:300],
+                cantidad=(cantidad.group(1).strip() if cantidad else "")[:40],
+                especificaciones=(espec.group(1).strip() if espec else "")[:900],
+                precios=tuple(precios),
+            )
+        )
+    return lineas
+
+
+class NavegadorPortal(_ComparativaMixin, _DescargaMixin, PortalProvider):
     """Implementación con Playwright, con la política RF-2.3 incorporada.
 
     La cola es secuencial por diseño: un `Lock` de proceso impide que dos

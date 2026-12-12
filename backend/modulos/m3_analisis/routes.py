@@ -83,6 +83,10 @@ def ficha(
         "conversacion": services.conversacion_de(s, codigo),
         "evaluacion": services.evaluacion_de(s, codigo),
         "ofertas": services.ofertas_de(s, codigo),
+        "cuadro": services.cuadro_de(s, codigo),
+        "discrepancias": services.discrepancias_de_monto(
+            services.cuadro_de(s, codigo), services.ofertas_de(s, codigo)
+        ),
         "titulo": f"Análisis · {ctx['codigo']}",
     })
     return plantillas.TemplateResponse(request, "paginas/analisis.html", ctx)
@@ -179,3 +183,25 @@ def historial_competencia(
         "paginas/competencia.html",
         {**resumen, "titulo": "Competencia · histórico"},
     )
+
+
+@router.post("/{codigo}/cuadro")
+def lanzar_cuadro(codigo: str, tareas: BackgroundTasks) -> RedirectResponse:
+    """Trae del portal quien ofertó cuánto y el desglose por línea.
+
+    Es dato duro: no pasa por el modelo. Va en segundo plano porque el cuadro
+    de ofertas son varias páginas del portal y el conector las espacia.
+    """
+    tareas.add_task(_cuadro_en_segundo_plano, codigo.strip().upper())
+    return RedirectResponse(
+        f"/analisis/{codigo.strip().upper()}?cuadro=1", status_code=303
+    )
+
+
+def _cuadro_en_segundo_plano(codigo: str) -> None:
+    try:
+        with sesion() as s:
+            services.traer_cuadro_de_ofertas(s, codigo)
+            s.commit()
+    except Exception:
+        log.exception("el cuadro de ofertas falló", extra={"codigo": codigo})
