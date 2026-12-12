@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
@@ -158,3 +166,28 @@ def traer_del_portal(
     """
     services.consultar_portal(s, codigo)
     return RedirectResponse(f"/documentos/{codigo.strip().upper()}", status_code=303)
+
+
+@router.post("/{codigo}/descargar-anexos")
+def descargar_anexos(
+    codigo: str,
+    tareas: BackgroundTasks,
+    s: Session = Depends(dependencia_sesion),
+) -> RedirectResponse:
+    """Baja los anexos publicos de la licitacion y los guarda.
+
+    Corre en segundo plano: el portal impone un delay entre archivos, asi que
+    una licitacion con 20 anexos tarda minutos. Dejar colgada la peticion
+    invita a recargar, y recargar lanzaria una segunda descarga encima.
+    """
+    codigo = codigo.strip().upper()
+    tareas.add_task(_descargar_en_segundo_plano, codigo)
+    return RedirectResponse(f"/documentos/{codigo}?bajando=1", status_code=303)
+
+
+def _descargar_en_segundo_plano(codigo: str) -> None:
+    from backend.nucleo.db import sesion
+
+    with sesion() as s:
+        services.descargar_anexos_del_portal(s, codigo)
+        s.commit()

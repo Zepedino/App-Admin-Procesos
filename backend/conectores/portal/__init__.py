@@ -9,11 +9,13 @@ from __future__ import annotations
 import functools
 
 from backend.conectores.portal.base import (
+    AnexoDescargado,
     EstadoConsulta,
     FichaPortal,
     PortalBloqueado,
     PortalDeshabilitado,
     PortalProvider,
+    ResultadoDescarga,
     TopeDiarioAlcanzado,
     anonimizar_ficha,
 )
@@ -22,11 +24,13 @@ from backend.nucleo.logging import obtener_logger
 log = obtener_logger(__name__)
 
 __all__ = [
+    "AnexoDescargado",
     "EstadoConsulta",
     "FichaPortal",
     "PortalBloqueado",
     "PortalDeshabilitado",
     "PortalProvider",
+    "ResultadoDescarga",
     "TopeDiarioAlcanzado",
     "anonimizar_ficha",
     "obtener_portal",

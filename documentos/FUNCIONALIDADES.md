@@ -60,7 +60,7 @@ de las 10.000 diarias.
 
 | Qué hace | Detalle |
 |---|---|
-| Carga múltiple | Arrastrar y soltar varios archivos a la vez |
+| Carga manual, para lo que no está en el portal | Arrastrar y soltar varios archivos a la vez (lo del portal lo trae solo la sección 3) |
 | Versionado por huella SHA-256 | El mismo contenido no duplica |
 | **Detección de adendas** | Si un archivo cambia de contenido, se guarda como versión nueva y se marca en rojo |
 | Clasificación automática | Bases administrativas, técnicas, formularios, anexos, resoluciones |
@@ -79,40 +79,57 @@ que un dato extraído por IA pueda citar *dónde* lo leyó.
 
 ---
 
-## 3. Traer de la ficha pública lo que la API no entrega
+## 3. Descarga los anexos del portal, sola
 
-Un botón en cada licitación lee su ficha pública en el portal con un navegador
-real y guarda lo que la API no da.
+Un botón en cada licitación baja **todos sus anexos** desde Mercado Público y
+los deja dentro de la aplicación, listos para el análisis y el chat.
+
+Probado en una licitación real del SERVIU: **20 anexos listados**, descargados y
+guardados con su nombre, tipo, descripción y tamaño del portal. Los tamaños
+coinciden con los declarados (2.299 KB → 2.354.616 bytes).
+
+| Qué hace | Detalle |
+|---|---|
+| Descarga automática | Pulsar un botón; los archivos entran solos |
+| De a uno, con pausa | 5 segundos entre archivos, cola secuencial, sin paralelismo |
+| En segundo plano | Una licitación con 20 anexos tarda minutos; la pantalla avisa y se puede seguir trabajando |
+| Entra por la misma puerta | Versionado por hash, detección de adendas, extracción de texto y clasificación salen gratis |
+| Vuelve a bajar = detecta adendas | Si el organismo cambió un archivo, aparece como versión nueva marcada en rojo |
+
+### Por qué de a uno, y no «descargar todo»
+
+La página de anexos tiene dos caminos:
+
+| Control | Qué exige |
+|---|---|
+| Botón de descarga de **cada fila** | Nada |
+| Botón **«Descargar seleccionados»** (zip con todos) | **Resolver un captcha** |
+
+**Se usa el primero y nunca el segundo.** Resolver captchas no es una opción:
+es un control de la contraparte. De a uno se obtiene el mismo contenido sin
+tocarlo, y reparte la carga en el tiempo en lugar de concentrarla. Hay una
+prueba automática que falla si alguien reapunta el código al botón del captcha.
+
+Lo mismo con el user-agent: el sistema se identifica como lo que es, con correo
+de contacto, y no finge ser un navegador de persona. Otra prueba falla si
+aparece «Mozilla» o «Chrome» en él.
+
+Si el portal responde **HTTP 403** —señal de que se está pidiendo demasiado
+seguido—, el sistema lo dice y pide esperar. No reintenta con otra identidad.
+
+Los términos de uso se revisaron antes de construirlo: no prohíben automatizar,
+sí prohíben sobrecargar la plataforma. De ahí el delay, la cola secuencial y el
+tope de licitaciones por día.
+
+## 3bis. Y de la ficha, lo que la API no entrega
+
+El mismo conector lee la ficha pública y guarda datos que no están en la API:
 
 | Qué trae | Por qué importa |
 |---|---|
 | **Reclamos por incumplir plazo de pago** | Riesgo de contraparte **antes** de postular (RF-6.6). En la licitación de prueba: **7** en 12 meses |
 | Plazos y opciones de pago | «30 días contra la recepción conforme de la factura» |
 | Etapas del proceso, toma de razón, moneda, tipo de convocatoria | No vienen en el listado de la API |
-| **Enlace directo a los anexos** | Un clic lleva a la lista de archivos, sin navegar el portal |
-
-### Hasta dónde llega la automatización, y por qué
-
-Se midió contra el portal real, con nuestro user-agent identificable:
-
-| Página | Respuesta del portal |
-|---|---|
-| Ficha pública | **HTTP 200** — 14.072 caracteres |
-| Lista de anexos | **HTTP 403** |
-
-**El portal entrega la ficha a un sistema automatizado y reserva los anexos a
-un navegador de persona.** Es una distinción deliberada, y el sistema la
-respeta: no se disfraza de navegador, no usa proxies ni resuelve captchas, y
-no reintenta un 403 con otra identidad. Hay una prueba automática que falla si
-alguien pone «Chrome» o «Mozilla» en el user-agent.
-
-Lo que queda manual es un clic y arrastrar los archivos. Todo lo demás
-—versionado, detección de adendas, extracción de texto, análisis, chat— ya es
-automático.
-
-Los términos de uso se revisaron antes de construirlo: no prohíben automatizar,
-sí prohíben sobrecargar la plataforma. Por eso la cola es secuencial, con 5
-segundos entre consultas y un tope de 10 licitaciones al día.
 
 ### Datos de personas: se recortan antes de guardar
 
@@ -272,9 +289,9 @@ No hace falta escribir ningún comando.
 
 ## Estado de construcción
 
-**Operativo:** radar, documentos, lectura de la ficha pública del portal, análisis
-con IA, chat, procesos documentados.
-**145 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
+**Operativo:** radar, descarga automática de anexos desde el portal, documentos,
+análisis con IA, chat, procesos documentados.
+**150 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
 
 **Lo que falta, y por qué:**
 
@@ -283,14 +300,11 @@ con IA, chat, procesos documentados.
 | Puntaje automático go/no-go | Hacen falta los criterios reales de postulación de la gerencia |
 | Plan de puesta en marcha al ganar | Hace falta saber qué se hace hoy en los primeros 10 días |
 | Flujo de caja y estados de pago | Hace falta aclarar si SERVIU y Servicio de Salud son dos clientes |
-| Descarga automática de los anexos | **El portal la reserva a una persona**: responde HTTP 403 a un cliente automatizado. Ver decisión 0007 |
 | Registro de multas | Siguiente fase |
 | Control de acceso por usuario | La matriz de permisos existe y está probada; falta el inicio de sesión |
 
-**Las tres primeras no son problemas técnicos**: son decisiones de negocio que hay
-que tomar antes de programarlas. Construirlas sin esa información daría un sistema
-que no se usa.
+**Las tres primeras no son problemas técnicos**: son decisiones de negocio que
+hay que tomar antes de programarlas. Construirlas sin esa información daría un
+sistema que no se usa.
 
-La cuarta es distinta y ya está resuelta hasta donde se puede: el portal reserva
-esa página a un navegador de persona y el sistema lo respeta. Para levantarla hay
-que pedir acceso autorizado a ChileCompra, no programar nada.
+

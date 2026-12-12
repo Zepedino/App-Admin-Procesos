@@ -396,3 +396,11 @@ textarea { min-height: 90px; resize: vertical; font-family: var(--mono); font-si
 /* El botón de corregir despliega su formulario sin cambiar de página. */
 details > summary { cursor: pointer; list-style: none; display: inline-block; }
 details > summary::-webkit-details-marker { display: none; }
+
+/* Botones en linea dentro de una cabecera de tarjeta. */
+.fila-botones {
+  display: flex;
+  gap: .6rem;
+  flex-wrap: wrap;
+  align-items: center;
+}

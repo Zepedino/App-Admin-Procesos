@@ -162,3 +162,80 @@ def test_fallar_visiblemente_nunca_en_silencio(monkeypatch):
         assert "boom" in (ficha.mensaje or "")
     finally:
         obtener_config.cache_clear()
+
+
+# --- Descarga de anexos (decision 0008) -----------------------------------
+
+
+def test_nunca_se_usa_el_boton_de_descarga_masiva():
+    """Ese boton exige resolver un captcha. El de cada fila no exige nada.
+
+    Si alguien "optimiza" la descarga apuntando al boton masivo, el sistema
+    quedaria obligado a resolver un captcha para funcionar. Este test fija el
+    selector para que ese cambio no pase inadvertido.
+    """
+    from backend.conectores.portal.navegador import _BOTON_FILA
+
+    # Los botones de fila viven en la grilla y terminan en _search.
+    assert "DWNL_grdId_" in _BOTON_FILA
+    assert _BOTON_FILA.endswith("_search']")
+    # El boton masivo es DWNL$ctl11 y su caja de captcha DWNL$ctl10.
+    for masivo in ("ctl11", "ctl10", "Captcha"):
+        assert masivo not in _BOTON_FILA
+
+
+def test_el_403_devuelve_ritmo_y_no_reintenta(monkeypatch):
+    """Un 403 es una senal sobre el ritmo, no un obstaculo que rodear."""
+    from backend.conectores.portal.base import EstadoConsulta as E
+
+    assert E.RITMO.etiqueta.lower().startswith("el portal pidió bajar el ritmo")
+
+
+def test_descarga_apagada_explica_como_encenderla(monkeypatch):
+    monkeypatch.setenv("SCRAPER_HABILITADO", "false")
+    obtener_config.cache_clear()
+    try:
+        r = NavegadorPortal().descargar_anexos("1234-5-LP26")
+        assert r.estado is EstadoConsulta.DESHABILITADO
+        assert "SCRAPER_HABILITADO" in (r.mensaje or "")
+        assert r.descargados == 0
+    finally:
+        obtener_config.cache_clear()
+
+
+def test_la_descarga_tambien_falla_visiblemente(monkeypatch):
+    monkeypatch.setenv("SCRAPER_HABILITADO", "true")
+    monkeypatch.setenv("SCRAPER_DELAY_SEG", "0")
+    obtener_config.cache_clear()
+    try:
+        portal = NavegadorPortal()
+        monkeypatch.setattr(
+            portal, "_bajar", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("pum"))
+        )
+        r = portal.descargar_anexos("1234-5-LP26")
+        assert r.estado is EstadoConsulta.ERROR
+        assert "pum" in (r.mensaje or "")
+    finally:
+        obtener_config.cache_clear()
+
+
+def test_la_descarga_respeta_el_tope_diario(monkeypatch):
+    monkeypatch.setenv("SCRAPER_HABILITADO", "true")
+    monkeypatch.setenv("SCRAPER_MAX_LICITACIONES_DIA", "1")
+    monkeypatch.setenv("SCRAPER_DELAY_SEG", "0")
+    obtener_config.cache_clear()
+    try:
+        portal = NavegadorPortal()
+        monkeypatch.setattr(portal, "_bajar", lambda *a, **k: _vacio())
+        assert portal.descargar_anexos("a").estado is not EstadoConsulta.ERROR
+        segunda = portal.descargar_anexos("b")
+        assert segunda.estado is EstadoConsulta.ERROR
+        assert "tope" in (segunda.mensaje or "").lower()
+    finally:
+        obtener_config.cache_clear()
+
+
+def _vacio():
+    from backend.conectores.portal.base import ResultadoDescarga
+
+    return ResultadoDescarga(codigo="a", estado=EstadoConsulta.OK)

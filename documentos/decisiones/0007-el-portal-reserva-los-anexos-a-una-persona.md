@@ -1,7 +1,21 @@
 # 0007 — El portal reserva los anexos a una persona, y eso se respeta
 
-**Estado:** aceptada
+**Estado:** ⚠️ **SUPERADA por [0008](0008-descarga-de-anexos-de-a-uno.md)**
 **Afecta a:** `backend/conectores/portal/`, M2 documentos, PRD RF-2.2 y RF-2.3
+
+> **Esta decisión partió de una medición mal hecha.** El HTTP 403 que se
+> observó en la página de anexos no era un bloqueo deliberado a clientes
+> automatizados: era limitación por frecuencia, provocada por las propias
+> pruebas, lanzadas una tras otra en pocos minutos. Al espaciarlas, la página
+> responde 200 y lista los anexos.
+>
+> Se conserva el documento, en vez de reescribirlo, porque el error es la
+> parte útil: **un 403 repetido no prueba una política; puede ser solo
+> ritmo.** La forma de distinguirlos es esperar y volver a medir, que es
+> exactamente lo que no se hizo aquí.
+>
+> Lo que sí sigue vigente de este documento: la revisión de los términos de
+> uso, y la regla de no rodear ningún control del portal.
 
 ## Contexto
 

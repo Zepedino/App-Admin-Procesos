@@ -9,11 +9,14 @@ Lo que este módulo **no** hace, a propósito:
 
 - No se disfraza de Chrome ni de ningún navegador de persona.
 - No usa stealth, proxies ni servicios de resolución de captchas.
-- No reintenta un 403 con otra identidad: lo informa y se detiene.
+- No pulsa «Descargar seleccionados», que exige resolver un captcha. Baja los
+  anexos de a uno por su botón de fila, que el portal sirve sin desafío.
+- No reintenta un 403 con otra identidad: baja el ritmo y lo informa.
 """
 
 from __future__ import annotations
 
+import pathlib
 import re
 import threading
 import time
@@ -21,9 +24,11 @@ from datetime import UTC, datetime
 from urllib.parse import urljoin
 
 from backend.conectores.portal.base import (
+    AnexoDescargado,
     EstadoConsulta,
     FichaPortal,
     PortalProvider,
+    ResultadoDescarga,
     anonimizar_ficha,
 )
 from backend.nucleo.config import obtener_config
@@ -58,7 +63,168 @@ _CAMPOS_UTILES = (
 )
 
 
-class NavegadorPortal(PortalProvider):
+# --- Descarga de anexos ---------------------------------------------------
+#
+# El boton de descarga de CADA FILA no pide nada. El de "Descargar
+# seleccionados" (todos en un zip) exige resolver un captcha: ese no se usa.
+# De a uno se obtiene exactamente lo mismo.
+
+_BOTON_FILA = "input[type=image][id^='DWNL_grdId_'][id$='_search']"
+_MAX_POR_ARCHIVO = 20 * 1024 * 1024  # el portal corta ahi
+
+
+def _filas_de_la_tabla(pagina) -> list[dict[str, str]]:
+    """Lee la tabla de anexos: nombre, tipo, descripcion, tamano y fecha."""
+    filas = []
+    for fila in pagina.locator("table tr").all():
+        celdas = [c.inner_text().strip() for c in fila.locator("td").all()]
+        # Sel. | Anexo | Tipo | Descripcion | Tamano | Fecha | Acciones
+        if len(celdas) >= 6 and celdas[1]:
+            filas.append(
+                {
+                    "nombre": celdas[1],
+                    "tipo_portal": celdas[2],
+                    "descripcion": celdas[3],
+                    "tamano": celdas[4],
+                    "fecha": celdas[5],
+                }
+            )
+    return filas
+
+
+class _DescargaMixin:
+    """Separado solo para que `NavegadorPortal` no sea un muro de texto."""
+
+    def descargar_anexos(
+        self, codigo: str, *, maximo: int | None = None
+    ) -> ResultadoDescarga:
+        codigo = codigo.strip().upper()
+
+        if not self._cfg.habilitado:
+            return ResultadoDescarga(
+                codigo=codigo,
+                estado=EstadoConsulta.DESHABILITADO,
+                mensaje=(
+                    "La descarga desde el portal está desactivada. Pon "
+                    "SCRAPER_HABILITADO=true en el archivo .env."
+                ),
+            )
+        if not self._playwright_instalado():
+            return ResultadoDescarga(
+                codigo=codigo,
+                estado=EstadoConsulta.ERROR,
+                mensaje=(
+                    "Falta Playwright. Instálalo con: pip install playwright "
+                    "y después python -m playwright install chromium"
+                ),
+            )
+
+        with self._cerrojo:
+            sin_cupo = self._consumir_cupo(codigo)
+            if sin_cupo:
+                return ResultadoDescarga(
+                    codigo=codigo, estado=EstadoConsulta.ERROR, mensaje=sin_cupo
+                )
+            self._esperar_turno()
+            try:
+                return self._bajar(codigo, maximo)
+            except Exception as exc:  # falla visible, nunca en silencio
+                log.exception("la descarga del portal falló", extra={"codigo": codigo})
+                return ResultadoDescarga(
+                    codigo=codigo,
+                    estado=EstadoConsulta.ERROR,
+                    mensaje=f"{type(exc).__name__}: {str(exc)[:300]}",
+                )
+
+    def _bajar(self, codigo: str, maximo: int | None) -> ResultadoDescarga:
+        from playwright.sync_api import sync_playwright
+
+        url = URL_FICHA.format(codigo=codigo)
+        archivos: list[AnexoDescargado] = []
+        omitidos: list[str] = []
+
+        with sync_playwright() as pw:
+            navegador = pw.chromium.launch(headless=True)
+            try:
+                ctx = navegador.new_context(
+                    user_agent=self._cfg.user_agent_completo,
+                    locale="es-CL",
+                    accept_downloads=True,
+                )
+                pagina = ctx.new_page()
+                pagina.goto(url, wait_until="domcontentloaded", timeout=90_000)
+                pagina.wait_for_timeout(3500)
+
+                with ctx.expect_page(timeout=45_000) as info:
+                    pagina.locator("#imgAdjuntos").click()
+                lista = info.value
+                lista.wait_for_load_state("load", timeout=60_000)
+                lista.wait_for_timeout(5000)
+
+                if "/403" in lista.url:
+                    return ResultadoDescarga(
+                        codigo=codigo,
+                        estado=EstadoConsulta.RITMO,
+                        mensaje=(
+                            "El portal respondió 403: se está pidiendo "
+                            "demasiado seguido. Espera unos minutos y vuelve "
+                            "a intentarlo. No se reintenta con otra identidad."
+                        ),
+                    )
+
+                filas = _filas_de_la_tabla(lista)
+                botones = lista.locator(_BOTON_FILA)
+                total = min(botones.count(), len(filas))
+                tope = total if maximo is None else min(total, maximo)
+
+                log.info(
+                    "anexos listados en el portal",
+                    extra={"codigo": codigo, "listados": total, "se_bajaran": tope},
+                )
+
+                for i in range(tope):
+                    nombre = filas[i]["nombre"]
+                    try:
+                        # Secuencial y con delay: una descarga a la vez.
+                        if i:
+                            time.sleep(self._cfg.delay_seg)
+                        with lista.expect_download(timeout=120_000) as d:
+                            botones.nth(i).click()
+                        bajada = d.value
+                        datos = pathlib.Path(bajada.path()).read_bytes()
+                        if len(datos) > _MAX_POR_ARCHIVO:
+                            omitidos.append(f"{nombre} (pesa más de 20 MB)")
+                            continue
+                        archivos.append(
+                            AnexoDescargado(
+                                nombre=bajada.suggested_filename or nombre,
+                                datos=datos,
+                                tipo_portal=filas[i]["tipo_portal"],
+                                descripcion=filas[i]["descripcion"],
+                                tamano_declarado=filas[i]["tamano"],
+                                fecha_portal=filas[i]["fecha"],
+                            )
+                        )
+                    except Exception as exc:
+                        omitidos.append(f"{nombre} ({type(exc).__name__})")
+                        log.warning(
+                            "un anexo no se pudo bajar",
+                            extra={"codigo": codigo, "anexo": nombre},
+                        )
+            finally:
+                navegador.close()
+
+        return ResultadoDescarga(
+            codigo=codigo,
+            estado=EstadoConsulta.OK if archivos else EstadoConsulta.ERROR,
+            archivos=tuple(archivos),
+            listados=len(filas) if "filas" in dir() else len(archivos),
+            omitidos=tuple(omitidos),
+            mensaje=None if archivos else "El portal no entregó ningún archivo.",
+        )
+
+
+class NavegadorPortal(_DescargaMixin, PortalProvider):
     """Implementación con Playwright, con la política RF-2.3 incorporada.
 
     La cola es secuencial por diseño: un `Lock` de proceso impide que dos
@@ -242,3 +408,4 @@ def _campos_utiles(texto: str) -> dict[str, str]:
         if any(c in plano for c in _CAMPOS_UTILES) and valor and "omitido" not in valor:
             encontrados[etiqueta] = valor[:300]
     return encontrados
+

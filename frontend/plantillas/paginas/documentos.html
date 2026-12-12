@@ -68,18 +68,35 @@
     </div>
   </div>
 
-  {# Traer del portal: lo que el portal entrega a un automatismo, y el
-     enlace directo para lo que reserva a una persona. #}
+  {# Traer del portal: la ficha y los anexos. Los anexos se bajan de a uno
+     por el boton de su fila; el de descarga masiva exige captcha. #}
   <div class="tarjeta">
     <div class="entre">
       <h2 class="mb0">Traer del portal</h2>
-      <form method="post" action="/documentos/{{ codigo }}/traer-del-portal">
-        <button class="boton{{ ' principal' if not portal else '' }}" type="submit"
-                {% if not portal_disponible %}disabled{% endif %}>
-          {{ 'Volver a consultar la ficha' if portal else 'Consultar la ficha publica' }}
-        </button>
-      </form>
+      <div class="fila-botones">
+        <form method="post" action="/documentos/{{ codigo }}/descargar-anexos">
+          <button class="boton principal" type="submit"
+                  {% if not portal_disponible %}disabled{% endif %}>
+            &#8681; Descargar los anexos del portal
+          </button>
+        </form>
+        <form method="post" action="/documentos/{{ codigo }}/traer-del-portal">
+          <button class="boton" type="submit"
+                  {% if not portal_disponible %}disabled{% endif %}>
+            {{ 'Volver a leer la ficha' if portal else 'Leer la ficha publica' }}
+          </button>
+        </form>
+      </div>
     </div>
+
+    {% if request.query_params.get('bajando') %}
+      <div class="aviso info mt">
+        <strong>Descargando los anexos desde Mercado Publico.</strong>
+        Va de a un archivo, con pausa entre cada uno para no cargar el
+        portal, asi que una licitacion con muchos anexos tarda algunos
+        minutos. Recarga esta pagina para ver como avanza.
+      </div>
+    {% endif %}
 
     {% if not portal_disponible %}
       <div class="aviso info mt">
@@ -123,7 +140,7 @@
             Abrir los anexos en Mercado Publico &#8599;
           </a>
           <span class="pequeno tenue">
-            Descargalos ahi y sueltalos en la zona de abajo.
+            Por si quieres revisarlos en el portal: el boton de arriba ya los trae.
           </span>
         </p>
       {% endif %}
@@ -155,8 +172,9 @@
     <h2>Agregar archivos</h2>
     <p class="pequeno tenue">
       {% if licitacion %}
-        Abre los anexos en Mercado Público con el botón de arriba, descárgalos y
-        suéltalos aquí. Puedes soltar varios a la vez.
+        Normalmente no hace falta: el botón «Descargar los anexos del portal»
+        ya los trae. Esto es para agregar algo que llegó por correo o fuera
+        del portal. Puedes soltar varios a la vez.
       {% else %}
         Arrastra los archivos aquí, o pulsa para elegirlos.
       {% endif %}

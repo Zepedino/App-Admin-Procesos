@@ -405,3 +405,84 @@ def consultar_portal(s: Session, codigo: str) -> ConsultaPortal:
         },
     )
     return fila
+
+
+@dataclass(slots=True)
+class ResultadoDescargaPortal:
+    """Que se trajo del portal y que no. Se muestra tal cual en pantalla."""
+
+    estado: str = ""
+    listados: int = 0
+    guardados: int = 0
+    duplicados: int = 0
+    nuevas_versiones: int = 0
+    errores: list[str] = None  # type: ignore[assignment]
+    mensaje: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.errores is None:
+            self.errores = []
+
+    @property
+    def hubo_adenda(self) -> bool:
+        return self.nuevas_versiones > 0
+
+
+def descargar_anexos_del_portal(
+    s: Session, codigo: str, *, maximo: int | None = None
+) -> ResultadoDescargaPortal:
+    """Baja los anexos publicos y los mete por la puerta de siempre.
+
+    Cada archivo pasa por `guardar_archivo`, igual que si lo hubiera soltado
+    una persona: versionado por hash, deteccion de adendas, extraccion de
+    texto y clasificacion salen gratis.
+    """
+    codigo = codigo.strip().upper()
+    descarga = obtener_portal().descargar_anexos(codigo, maximo=maximo)
+
+    salida = ResultadoDescargaPortal(
+        estado=str(descarga.estado),
+        listados=descarga.listados,
+        mensaje=descarga.mensaje,
+        errores=list(descarga.omitidos),
+    )
+
+    for archivo in descarga.archivos:
+        resultado = guardar_archivo(
+            s,
+            codigo,
+            archivo.nombre,
+            archivo.datos,
+            origen=OrigenAnexo.PORTAL,
+            descripcion=archivo.descripcion,
+            url_origen=f"portal:{archivo.tipo_portal}",
+        )
+        if resultado.error:
+            salida.errores.append(f"{archivo.nombre}: {resultado.error}")
+        elif resultado.duplicado:
+            salida.duplicados += 1
+        else:
+            salida.guardados += 1
+            if resultado.es_nueva_version:
+                salida.nuevas_versiones += 1
+
+    registrar(
+        s,
+        accion="descargar_anexos",
+        entidad="licitacion",
+        entidad_id=codigo,
+        campo="anexos_portal",
+        valor_nuevo=f"{salida.guardados} guardados de {salida.listados} listados",
+        motivo=f"estado={salida.estado}; {len(salida.errores)} con problema",
+        modulo="m2_documentos",
+    )
+    log.info(
+        "anexos traidos del portal",
+        extra={
+            "codigo": codigo,
+            "listados": salida.listados,
+            "guardados": salida.guardados,
+            "duplicados": salida.duplicados,
+        },
+    )
+    return salida

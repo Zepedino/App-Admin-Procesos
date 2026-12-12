@@ -2,12 +2,16 @@
 
 Qué está permitido y qué no, medido contra el portal real:
 
-- La **ficha pública** responde HTTP 200 a un cliente automatizado que se
-  identifica con su propio user-agent. De ahí se leen datos que la API no
-  entrega (plazos de pago, criterios, garantías).
-- La **página de anexos** responde **HTTP 403** a ese mismo cliente. El portal
-  la reserva para un navegador de persona. No se intenta rodear ese control:
-  se informa, se entrega el enlace directo y la descarga la hace el operador.
+- La **ficha pública** y la **lista de anexos** responden HTTP 200 a un cliente
+  automatizado que se identifica con su propio user-agent.
+- Cada anexo tiene su **botón de descarga individual, sin desafío**. Por ahí se
+  bajan los archivos, de a uno y con delay.
+- El botón **«Descargar seleccionados»** (todos en un zip) sí exige resolver un
+  **captcha**. Ese camino **no se usa**: no se resuelven captchas, ni con
+  servicios externos ni de ninguna otra forma. Bajar de a uno obtiene lo mismo
+  sin tocar ese control, y además es más amable con el portal.
+- Un **HTTP 403** aparece cuando se pide demasiado seguido. No es un bloqueo
+  permanente ni se rodea cambiando de identidad: se respeta el delay.
 
 Reglas que este contrato obliga a cumplir (RF-2.3, no son recomendaciones):
 
@@ -29,6 +33,7 @@ from datetime import datetime
 from enum import StrEnum
 
 __all__ = [
+    "AnexoDescargado",
     "EstadoConsulta",
     "FichaPortal",
     "PortalBloqueado",
@@ -44,6 +49,7 @@ class EstadoConsulta(StrEnum):
 
     OK = "ok"
     ANEXOS_BLOQUEADOS = "anexos_bloqueados"
+    RITMO = "ritmo"
     ERROR = "error"
     DESHABILITADO = "deshabilitado"
 
@@ -52,6 +58,7 @@ class EstadoConsulta(StrEnum):
         return {
             "ok": "Consultado",
             "anexos_bloqueados": "El portal reserva los anexos a una persona",
+            "ritmo": "El portal pidió bajar el ritmo (HTTP 403)",
             "error": "Falló la consulta",
             "deshabilitado": "Consulta al portal desactivada",
         }[self.value]
@@ -160,5 +167,49 @@ class PortalProvider(ABC):
         """
 
     @abstractmethod
+    def descargar_anexos(
+        self, codigo: str, *, maximo: int | None = None
+    ) -> ResultadoDescarga:
+        """Baja los anexos públicos de una licitación, de a uno.
+
+        Usa el botón de descarga de cada fila, que el portal sirve sin
+        desafío. **Nunca** el botón de descarga masiva, que exige resolver un
+        captcha: resolver captchas no es una opción, y de a uno se obtiene lo
+        mismo sin tocar ese control.
+        """
+
+    @abstractmethod
     def disponible(self) -> bool:
         """Si se puede consultar el portal ahora mismo."""
+
+
+@dataclass(frozen=True, slots=True)
+class AnexoDescargado:
+    """Un archivo bajado de la ficha pública, con lo que el portal dice de él."""
+
+    nombre: str
+    datos: bytes
+    tipo_portal: str = ""
+    descripcion: str = ""
+    tamano_declarado: str = ""
+    fecha_portal: str = ""
+
+    @property
+    def bytes_reales(self) -> int:
+        return len(self.datos)
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoDescarga:
+    """Qué se trajo y qué no. Los problemas viajan, no se silencian."""
+
+    codigo: str
+    estado: EstadoConsulta
+    archivos: tuple[AnexoDescargado, ...] = ()
+    listados: int = 0
+    omitidos: tuple[str, ...] = ()
+    mensaje: str | None = None
+
+    @property
+    def descargados(self) -> int:
+        return len(self.archivos)
