@@ -1,0 +1,139 @@
+{% extends "base/base.html" %}
+
+{% block contenido %}
+
+  <h1>Competencia</h1>
+  <p class="tenue">
+    Lo que enseñan juntas todas las actas de evaluación leídas. Una licitación
+    sola explica una derrota; varias muestran dónde se pierde siempre.
+  </p>
+
+  {% if total_evaluaciones == 0 %}
+    <div class="aviso info">
+      <strong>Todavía no hay actas leídas.</strong>
+      Entra en una licitación adjudicada, descarga sus anexos del portal y pulsa
+      «Leer el acta de evaluación». El acta trae el puntaje de cada oferente en
+      cada criterio.
+    </div>
+  {% else %}
+
+    <div class="rejilla cols-3">
+      <div class="tarjeta">
+        <strong>{{ total_evaluaciones }}</strong>
+        <span>actas leídas</span>
+      </div>
+      <div class="tarjeta">
+        <strong>{{ peso_precio_medio if peso_precio_medio is not none else '—' }}&nbsp;%</strong>
+        <span>pesa el precio, en promedio</span>
+        {% if peso_precio_min is not none and peso_precio_min != peso_precio_max %}
+          <small class="tenue">entre {{ peso_precio_min }} y {{ peso_precio_max }} %</small>
+        {% endif %}
+      </div>
+      <div class="tarjeta">
+        <strong>{{ gano_el_mas_barato }} / {{ comparables }}</strong>
+        <span>veces ganó el más barato</span>
+      </div>
+    </div>
+
+    {% if gano_el_mas_barato == 0 and comparables > 0 %}
+      <div class="aviso atencion">
+        <strong>En ninguna de las {{ comparables }} licitaciones comparadas ganó
+        la oferta más barata.</strong>
+        Bajar el precio no es donde está la diferencia.
+      </div>
+    {% endif %}
+
+    {% if distancias %}
+      <div class="tarjeta">
+        <h2>Dónde se abre la distancia</h2>
+        <p class="pequeno tenue">
+          Puntos que el adjudicado le saca al resto, en promedio, en cada
+          criterio. Lo de arriba es donde conviene trabajar.
+        </p>
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Criterio</th>
+              <th style="text-align:right">Peso</th>
+              <th style="text-align:right">Puntos de diferencia</th>
+              <th style="text-align:right">Veces medido</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in distancias %}
+              <tr>
+                <td>{{ d.nombre }}</td>
+                <td style="text-align:right">
+                  {{ d.ponderacion if d.ponderacion is not none else '—' }} %
+                </td>
+                <td style="text-align:right">
+                  {% if d.media > 0 %}<strong>+{{ d.media }}</strong>{% else %}{{ d.media }}{% endif %}
+                </td>
+                <td style="text-align:right">{{ d.veces }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    {% if rivales %}
+      <div class="tarjeta">
+        <h2>Contra quién se compite</h2>
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Oferente</th>
+              <th style="text-align:right">Se presentó</th>
+              <th style="text-align:right">Ganó</th>
+              <th style="text-align:right">Oferta media</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rivales %}
+              <tr>
+                <td>{{ r.nombre }}</td>
+                <td style="text-align:right">{{ r.veces }}</td>
+                <td style="text-align:right">{{ r.ganadas }}</td>
+                <td style="text-align:right">
+                  {% if r.monto_medio %}${{ "{:,}".format(r.monto_medio)|replace(",", ".") }}{% else %}—{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="pequeno tenue">
+          Son los oferentes que aparecen en las actas leídas. Muchos del rubro
+          son personas naturales: el nombre se guarda para poder comparar, el
+          RUT no se guarda.
+        </p>
+      </div>
+    {% endif %}
+
+    <div class="tarjeta">
+      <h2>Actas leídas</h2>
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Licitación</th>
+            <th style="text-align:right">Criterios</th>
+            <th style="text-align:right">Peso del precio</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in evaluaciones %}
+            <tr>
+              <td><a href="/analisis/{{ e.licitacion_codigo }}">{{ e.licitacion_codigo }}</a></td>
+              <td style="text-align:right">{{ (e.criterios or [])|length }}</td>
+              <td style="text-align:right">
+                {{ e.peso_del_precio if e.peso_del_precio is not none else '—' }} %
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% endif %}
+
+{% endblock %}

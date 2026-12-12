@@ -193,7 +193,69 @@ usa esta vía cuando no hay texto, porque consume muchos más recursos.
 
 ---
 
-## 5. Chat sobre una licitación
+## 5. Por qué ganó quien ganó
+
+La API entrega el titular: quién se adjudicó, por cuánto y cuántos se
+presentaron. **El acta de evaluación entrega lo que explica el resultado**, y
+está entre los anexos públicos.
+
+Caso real medido, licitación `638-21-LR26` del SERVIU Magallanes:
+
+| Criterio | Peso | Adjudicado | El otro oferente |
+|---|---|---|---|
+| Metodología y plan de trabajo | 20 % | 15,00 | 10,00 |
+| **Experiencia profesional** | **30 %** | **26,25** | **13,50** |
+| Entrevista técnica | 20 % | 14,00 | 14,00 |
+| Cumplimiento de requisitos formales | 10 % | 10,00 | 10,00 |
+| Sello Huella Chile | 5 % | 5,00 | 5,00 |
+| Sello Mujer Consultores | 5 % | 5,00 | 5,00 |
+| Precio oferta económica | 10 % | 9,95 | **10,00** |
+| **TOTAL** | | **85,20** | **67,50** |
+| Monto ofertado | | $452.173.913 | **$450.000.000** |
+
+### Lo que esto cambia
+
+**El que perdió era $2,2 millones más barato.** Ganó la comparación de precio
+—10,00 contra 9,95— y perdió la licitación por 17,7 puntos, casi todos en
+experiencia profesional.
+
+Bajar el precio no habría servido: el precio pesa **10 %** y ya tenía el
+máximo. Los 12,75 puntos de diferencia estaban en otra parte.
+
+El sistema extrae también la **fórmula del puntaje de precio** —
+`POE = 100 × (1 − (Oferta − Oferta menor) / Oferta menor)` — para poder
+calcular cuánto daría bajar la oferta **antes** de decidir si vale la pena.
+
+### Pantalla de competencia
+
+Las actas leídas se acumulan y responden lo que una sola no puede:
+
+- **Cuánto pesa el precio de verdad** en este rubro, en promedio.
+- **Cuántas veces ganó el más barato.**
+- **En qué criterio se abre más distancia**, en promedio, entre el adjudicado
+  y el resto. Es la lista de dónde conviene trabajar.
+- **Contra quién se compite**, cuántas veces y con qué oferta media.
+
+### Lo que no se puede obtener, y por qué
+
+**El desglose itemizado del presupuesto de la competencia no está.** Las
+ofertas económicas detalladas no se publican: el portal publica el monto
+total, no las partidas, horas ni profesionales. Lo comprobamos sobre los
+documentos reales y el sistema lo dice en vez de inventarlo.
+
+Lo que sí se obtiene es el puntaje criterio a criterio, el monto total y el
+plazo de cada oferente — que es lo que explica el resultado.
+
+### Datos de personas
+
+Muchos oferentes del rubro son personas naturales. **El nombre se guarda** —sin
+él no se puede saber contra quién se compite— **y el RUT no.** El prompt pide
+no incluirlo y, por si el modelo lo devuelve igual, se recorta antes de
+guardar.
+
+---
+
+## 6. Chat sobre una licitación
 
 Se elige una licitación y se le pregunta en lenguaje normal. Responde **solo con
 los documentos cargados** y cita documento y página.
@@ -214,7 +276,7 @@ que no sabe.
 
 ---
 
-## 6. Procesos documentados
+## 7. Procesos documentados
 
 El problema de origen del levantamiento era que los procesos no estaban escritos.
 
@@ -226,7 +288,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 7. Lo que protege al usuario
+## 8. Lo que protege al usuario
 
 | Protección | Cómo funciona |
 |---|---|
@@ -241,7 +303,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 8. La base de datos del sistema
+## 9. La base de datos del sistema
 
 Todo lo anterior se apoya en un único modelo de datos. El modelo lo diseñó
 Carlos Zepeda, como parte de la aplicación conjunta que desarrolla junto a
@@ -290,8 +352,9 @@ No hace falta escribir ningún comando.
 ## Estado de construcción
 
 **Operativo:** radar, descarga automática de anexos desde el portal, documentos,
-análisis con IA, chat, procesos documentados.
-**150 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
+análisis con IA, comparación de ofertas y competencia, chat, procesos
+documentados.
+**161 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
 
 **Lo que falta, y por qué:**
 

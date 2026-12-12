@@ -198,3 +198,85 @@ class MensajeChat(ModeloBase):
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<MensajeChat {self.licitacion_codigo} {self.pregunta[:30]}>"
+
+
+class EvaluacionLicitacion(ModeloBase, Auditable):
+    """Como se evaluo una licitacion: los criterios y lo que pesaba cada uno.
+
+    Esto no sale de la API, que solo entrega el monto adjudicado y el numero
+    de oferentes. Sale del acta de evaluacion, que es publica y esta entre los
+    anexos. Es lo que permite responder "por que perdimos" en vez de "perdimos".
+    """
+
+    __tablename__ = "evaluaciones"
+    __table_args__ = (
+        Index("ix_evaluaciones_codigo", "licitacion_codigo", unique=True),
+    )
+
+    licitacion_codigo: Mapped[str] = mapped_column(String(40), nullable=False)
+
+    #: [{codigo, nombre, ponderacion, fuente:{documento,pagina,fragmento}}]
+    criterios: Mapped[list | None] = mapped_column(JSON)
+    formula_precio: Mapped[str | None] = mapped_column(Text)
+    observaciones: Mapped[str | None] = mapped_column(Text)
+
+    modelo: Mapped[str | None] = mapped_column(String(80))
+    prompt_version: Mapped[str | None] = mapped_column(String(40))
+    error: Mapped[str | None] = mapped_column(Text)
+    extraido_en: Mapped[datetime | None] = mapped_column(FechaHoraUTC)
+
+    @property
+    def peso_del_precio(self) -> float | None:
+        """Cuanto pesaba el precio. Suele sorprender lo poco que es."""
+        for c in self.criterios or []:
+            nombre = (c.get("nombre") or "").lower()
+            if any(p in nombre for p in ("econ", "precio", "oferta econ")):
+                try:
+                    return float(c.get("ponderacion"))
+                except (TypeError, ValueError):
+                    return None
+        return None
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<Evaluacion {self.licitacion_codigo} {len(self.criterios or [])} criterios>"
+
+
+class OfertaEvaluada(ModeloBase, Auditable):
+    """Un oferente y como quedo en cada criterio.
+
+    NO se guarda el RUT. El nombre hace falta para comparar entre licitaciones
+    (saber contra quien competimos de verdad); el RUT no aporta nada a eso y
+    muchos oferentes del rubro son personas naturales.
+    """
+
+    __tablename__ = "ofertas_evaluadas"
+    __table_args__ = (Index("ix_ofertas_codigo", "licitacion_codigo"),)
+
+    licitacion_codigo: Mapped[str] = mapped_column(String(40), nullable=False)
+
+    nombre: Mapped[str] = mapped_column(String(300), nullable=False)
+    adjudicado: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    monto_ofertado: Mapped[int | None] = mapped_column(Integer)
+    plazo_ofertado: Mapped[str | None] = mapped_column(String(120))
+    puntaje_total: Mapped[float | None] = mapped_column(Float)
+    #: {codigo_criterio: puntaje}
+    puntajes: Mapped[dict | None] = mapped_column(JSON)
+
+    #: Documento, pagina y fragmento de donde salio (regla dura n.3).
+    fuente_documento: Mapped[str | None] = mapped_column(String(300))
+    fuente_pagina: Mapped[int | None] = mapped_column(Integer)
+    fuente_fragmento: Mapped[str | None] = mapped_column(Text)
+
+    @property
+    def verificable(self) -> bool:
+        return bool(self.fuente_documento and self.fuente_pagina)
+
+    @property
+    def fuente_legible(self) -> str:
+        if not self.verificable:
+            return "sin fuente"
+        return f"{self.fuente_documento}, p. {self.fuente_pagina}"
+
+    def __repr__(self) -> str:  # pragma: no cover
+        return f"<Oferta {self.nombre[:28]} {self.puntaje_total}>"

@@ -211,6 +211,122 @@
     {% endif %}
   </div>
 
+  {# ── Evaluacion comparativa: por que gano quien gano ──────────────────── #}
+  <div class="tarjeta">
+    <div class="entre">
+      <h2 class="mb0">Cómo se evaluó y quién ganó</h2>
+      <form method="post" action="/analisis/{{ codigo }}/evaluacion">
+        <button class="boton{{ ' principal' if not evaluacion else '' }}" type="submit">
+          {{ 'Volver a leer el acta' if evaluacion else 'Leer el acta de evaluación' }}
+        </button>
+      </form>
+    </div>
+
+    {% if request.query_params.get('evaluando') %}
+      <div class="aviso info mt">
+        <strong>Leyendo el acta de evaluación.</strong> Tarda algo menos de un
+        minuto. Recarga la página para ver el resultado.
+      </div>
+    {% endif %}
+
+    {% if evaluacion and evaluacion.error %}
+      <div class="aviso critico mt">{{ evaluacion.error }}</div>
+    {% elif not evaluacion %}
+      <p class="pequeno tenue mt">
+        El acta de evaluación trae el puntaje de <strong>cada</strong> oferente en
+        <strong>cada</strong> criterio. Es lo que convierte «perdimos» en
+        «perdimos en experiencia profesional». La API no lo entrega.
+      </p>
+    {% else %}
+
+      {% if evaluacion.peso_del_precio is not none %}
+        <div class="aviso {{ 'atencion' if evaluacion.peso_del_precio < 30 else 'info' }} mt">
+          <strong>El precio pesa {{ evaluacion.peso_del_precio }} %</strong>
+          de la evaluación.
+          {% if evaluacion.peso_del_precio < 30 %}
+            Bajar la oferta mueve poco: lo que decide está en los otros criterios.
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if ofertas %}
+        <h3 class="mt">Puntaje de cada oferente, criterio a criterio</h3>
+        <table class="tabla pequeno">
+          <thead>
+            <tr>
+              <th>Criterio</th>
+              <th style="text-align:right">Peso</th>
+              {% for o in ofertas %}
+                <th style="text-align:right">
+                  {{ o.nombre[:26] }}{% if o.adjudicado %} ★{% endif %}
+                </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in evaluacion.criterios %}
+              <tr>
+                <td>{{ c.nombre }}</td>
+                <td style="text-align:right">{{ c.ponderacion }} %</td>
+                {% for o in ofertas %}
+                  <td style="text-align:right">
+                    {{ (o.puntajes or {}).get(c.codigo, '—') }}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+            <tr>
+              <th>TOTAL</th><th></th>
+              {% for o in ofertas %}
+                <th style="text-align:right">{{ o.puntaje_total }}</th>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Monto ofertado</th><th></th>
+              {% for o in ofertas %}
+                <td style="text-align:right">
+                  {% if o.monto_ofertado %}${{ "{:,}".format(o.monto_ofertado)|replace(",", ".") }}{% else %}—{% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Plazo ofertado</th><th></th>
+              {% for o in ofertas %}
+                <td style="text-align:right">{{ o.plazo_ofertado or '—' }}</td>
+              {% endfor %}
+            </tr>
+          </tbody>
+        </table>
+
+        <p class="pequeno tenue">
+          ★ adjudicado.
+          Fuente: {{ ofertas[0].fuente_legible }}.
+          <span class="marca-ia">IA</span> extraído del acta; cada fila se puede
+          comprobar en el documento citado.
+        </p>
+      {% endif %}
+
+      {% if evaluacion.formula_precio %}
+        <h3 class="mt">Fórmula del puntaje de precio</h3>
+        <pre class="pequeno">{{ evaluacion.formula_precio }}</pre>
+        <p class="pequeno tenue">
+          Con ella se puede calcular cuánto puntaje daría bajar la oferta, antes
+          de decidir si vale la pena.
+        </p>
+      {% endif %}
+
+      {% if evaluacion.observaciones %}
+        <p class="pequeno tenue">{{ evaluacion.observaciones }}</p>
+      {% endif %}
+
+      <p class="mt">
+        <a class="boton" href="/analisis/competencia/historial">
+          Ver el histórico de la competencia &rarr;
+        </a>
+      </p>
+    {% endif %}
+  </div>
+
   {# ── Chat ────────────────────────────────────────────────────────────── #}
   <div class="tarjeta" id="chat">
     <div class="entre">

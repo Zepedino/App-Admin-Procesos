@@ -7,17 +7,20 @@ permite que M3 funcione aunque M2 cambie por dentro.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.conectores.ia import OrigenDocumento, obtener_llm
+from backend.conectores.ia import OrigenDocumento, SolicitudAnalisis, obtener_llm
 from backend.modulos.m3_analisis.models import (
     Analisis,
     DatoExtraido,
     EstadoAnalisis,
+    EvaluacionLicitacion,
     MensajeChat,
+    OfertaEvaluada,
     TipoDato,
 )
 from backend.nucleo.auditoria import registrar
@@ -435,3 +438,272 @@ def borrar_conversacion(s: Session, codigo: str) -> int:
     for f in filas:
         s.delete(f)
     return len(filas)
+
+
+# --- Evaluacion comparativa: por que gano quien gano -------------------------
+
+
+@dataclass(slots=True)
+class Brecha:
+    """Donde se decidio la licitacion, criterio a criterio."""
+
+    codigo: str
+    nombre: str
+    ponderacion: float | None
+    nuestro: float | None
+    del_ganador: float | None
+    diferencia: float
+
+    @property
+    def decisiva(self) -> bool:
+        return self.diferencia > 0
+
+
+def evaluacion_de(s: Session, codigo: str) -> EvaluacionLicitacion | None:
+    codigo = codigo.strip().upper()
+    return s.execute(
+        select(EvaluacionLicitacion).where(
+            EvaluacionLicitacion.licitacion_codigo == codigo
+        )
+    ).scalar_one_or_none()
+
+
+def ofertas_de(s: Session, codigo: str) -> list[OfertaEvaluada]:
+    codigo = codigo.strip().upper()
+    filas = list(
+        s.execute(
+            select(OfertaEvaluada).where(OfertaEvaluada.licitacion_codigo == codigo)
+        ).scalars()
+    )
+    # El adjudicado primero; despues por puntaje descendente.
+    return sorted(
+        filas, key=lambda o: (not o.adjudicado, -(o.puntaje_total or 0))
+    )
+
+
+def _solo_digitos(valor) -> int | None:
+    if valor is None:
+        return None
+    digitos = re.sub(r"[^\d]", "", str(valor))
+    return int(digitos) if digitos else None
+
+
+def extraer_evaluacion(s: Session, codigo: str) -> EvaluacionLicitacion:
+    """Reconstruye criterios, pesos y el puntaje de cada oferente.
+
+    Es lo que la API no da: ella entrega el monto adjudicado y cuantos se
+    presentaron, pero no COMO se repartieron los puntos. Sin eso, "perdimos"
+    no se puede convertir en "perdimos en experiencia profesional".
+    """
+    codigo = codigo.strip().upper()
+    texto, n_docs, adjuntos = _contexto_documental(codigo)
+
+    fila = evaluacion_de(s, codigo)
+    if fila is None:
+        fila = EvaluacionLicitacion(licitacion_codigo=codigo)
+        s.add(fila)
+    fila.extraido_en = ahora_utc()
+    fila.error = None
+
+    if not texto.strip() and not adjuntos:
+        fila.error = (
+            "No hay documentos cargados. El acta de evaluacion es la que trae "
+            "los puntajes: descargala con «Descargar los anexos del portal»."
+        )
+        s.flush()
+        return fila
+
+    if not texto.strip():
+        texto = _nombres_de(adjuntos)
+
+    try:
+        r = obtener_llm().analizar(
+            SolicitudAnalisis(
+                tarea="evaluacion",
+                texto=texto,
+                origen=OrigenDocumento.PORTAL_PUBLICO,
+                referencia=codigo,
+                adjuntos=adjuntos,
+            )
+        )
+    except DatoSensibleBloqueado as exc:
+        fila.error = f"Bloqueado por seguridad: {exc}"
+        log.error("evaluacion bloqueada", extra={"codigo": codigo})
+        s.flush()
+        return fila
+
+    if not r.ok:
+        fila.error = r.error
+        s.flush()
+        return fila
+
+    datos = obtener_llm().extraer_json(r.texto_libre or "") or {}
+    if not isinstance(datos, dict):
+        fila.error = "El modelo no devolvio el JSON esperado."
+        s.flush()
+        return fila
+
+    fila.criterios = datos.get("criterios") or []
+    fila.formula_precio = _a_texto(datos.get("formula_precio"))
+    fila.observaciones = _a_texto(datos.get("observaciones"))
+    fila.modelo = r.modelo
+    fila.prompt_version = r.prompt_version
+
+    # Las ofertas se reemplazan enteras: una extraccion parcial mezclada con
+    # la anterior daria una comparacion que no corresponde a ningun acta.
+    for vieja in ofertas_de(s, codigo):
+        s.delete(vieja)
+    s.flush()
+
+    for o in datos.get("oferentes") or []:
+        fuente = o.get("fuente") or {}
+        s.add(
+            OfertaEvaluada(
+                licitacion_codigo=codigo,
+                # El prompt pide no incluir RUT; por si acaso, se recorta.
+                nombre=re.sub(
+                    r"\b\d{1,2}\.\d{3}\.\d{3}-[\dkK]\b", "", str(o.get("nombre") or "")
+                ).strip(" -,")[:300]
+                or "(sin nombre)",
+                adjudicado=bool(o.get("adjudicado")),
+                monto_ofertado=_solo_digitos(o.get("monto_ofertado")),
+                plazo_ofertado=_a_texto(o.get("plazo_ofertado")),
+                puntaje_total=(
+                    float(o["puntaje_total"])
+                    if isinstance(o.get("puntaje_total"), (int, float))
+                    else None
+                ),
+                puntajes=o.get("puntajes") or {},
+                fuente_documento=_a_texto(fuente.get("documento")),
+                fuente_pagina=(
+                    int(fuente["pagina"])
+                    if isinstance(fuente.get("pagina"), (int, float))
+                    else None
+                ),
+                fuente_fragmento=_a_texto(fuente.get("fragmento")),
+            )
+        )
+
+    s.flush()
+    registrar(
+        s,
+        accion="extraer_evaluacion",
+        entidad="licitacion",
+        entidad_id=codigo,
+        campo="evaluacion",
+        valor_nuevo=f"{len(fila.criterios or [])} criterios",
+        motivo=f"{len(datos.get('oferentes') or [])} oferentes, {n_docs} documentos",
+        modulo="m3_analisis",
+    )
+    log.info(
+        "evaluacion extraida",
+        extra={"codigo": codigo, "criterios": len(fila.criterios or [])},
+    )
+    return fila
+
+
+def brechas(
+    evaluacion: EvaluacionLicitacion, nuestra: OfertaEvaluada, ganadora: OfertaEvaluada
+) -> list[Brecha]:
+    """Criterio a criterio, cuanto nos sacaron. Ordenado por donde mas duele."""
+    salida = []
+    for c in evaluacion.criterios or []:
+        cod = str(c.get("codigo") or "")
+        nuestro = (nuestra.puntajes or {}).get(cod)
+        suyo = (ganadora.puntajes or {}).get(cod)
+        if not isinstance(nuestro, (int, float)) or not isinstance(suyo, (int, float)):
+            continue
+        salida.append(
+            Brecha(
+                codigo=cod,
+                nombre=str(c.get("nombre") or cod),
+                ponderacion=(
+                    float(c["ponderacion"])
+                    if isinstance(c.get("ponderacion"), (int, float))
+                    else None
+                ),
+                nuestro=float(nuestro),
+                del_ganador=float(suyo),
+                diferencia=round(float(suyo) - float(nuestro), 2),
+            )
+        )
+    return sorted(salida, key=lambda b: -b.diferencia)
+
+
+def resumen_competencia(s: Session) -> dict:
+    """Lo que ensenan juntas todas las evaluaciones leidas.
+
+    Una licitacion sola explica una derrota. Varias muestran el patron: que
+    pesa de verdad en el rubro y contra quien se compite siempre.
+    """
+    evaluaciones = list(s.execute(select(EvaluacionLicitacion)).scalars())
+    ofertas = list(s.execute(select(OfertaEvaluada)).scalars())
+
+    # Cuanto pesa el precio, licitacion a licitacion.
+    pesos = [e.peso_del_precio for e in evaluaciones if e.peso_del_precio is not None]
+
+    # Contra quien se compite, y cuanto gana cada uno.
+    rivales: dict[str, dict] = {}
+    for o in ofertas:
+        r = rivales.setdefault(
+            o.nombre, {"nombre": o.nombre, "veces": 0, "ganadas": 0, "montos": []}
+        )
+        r["veces"] += 1
+        r["ganadas"] += 1 if o.adjudicado else 0
+        if o.monto_ofertado:
+            r["montos"].append(o.monto_ofertado)
+
+    for r in rivales.values():
+        r["monto_medio"] = (
+            round(sum(r["montos"]) / len(r["montos"])) if r["montos"] else None
+        )
+
+    # En que criterio se abre mas distancia entre el ganador y el resto.
+    distancias: dict[str, dict] = {}
+    for ev in evaluaciones:
+        del_codigo = [o for o in ofertas if o.licitacion_codigo == ev.licitacion_codigo]
+        ganadora = next((o for o in del_codigo if o.adjudicado), None)
+        if ganadora is None or len(del_codigo) < 2:
+            continue
+        for otra in del_codigo:
+            if otra.adjudicado:
+                continue
+            for b in brechas(ev, otra, ganadora):
+                d = distancias.setdefault(
+                    b.nombre, {"nombre": b.nombre, "ponderacion": b.ponderacion,
+                               "veces": 0, "total": 0.0}
+                )
+                d["veces"] += 1
+                d["total"] += b.diferencia
+
+    for d in distancias.values():
+        d["media"] = round(d["total"] / d["veces"], 2) if d["veces"] else 0.0
+
+    # Diferencia de precio entre el ganador y el mas barato: ¿gana el barato?
+    gano_el_mas_barato = 0
+    comparables = 0
+    for ev in evaluaciones:
+        con_monto = [
+            o for o in ofertas
+            if o.licitacion_codigo == ev.licitacion_codigo and o.monto_ofertado
+        ]
+        ganadora = next((o for o in con_monto if o.adjudicado), None)
+        if ganadora is None or len(con_monto) < 2:
+            continue
+        comparables += 1
+        if ganadora.monto_ofertado == min(o.monto_ofertado for o in con_monto):
+            gano_el_mas_barato += 1
+
+    return {
+        "evaluaciones": sorted(
+            evaluaciones, key=lambda e: e.licitacion_codigo, reverse=True
+        ),
+        "total_evaluaciones": len(evaluaciones),
+        "peso_precio_medio": round(sum(pesos) / len(pesos), 1) if pesos else None,
+        "peso_precio_min": min(pesos) if pesos else None,
+        "peso_precio_max": max(pesos) if pesos else None,
+        "rivales": sorted(rivales.values(), key=lambda r: -r["veces"]),
+        "distancias": sorted(distancias.values(), key=lambda d: -d["media"]),
+        "comparables": comparables,
+        "gano_el_mas_barato": gano_el_mas_barato,
+    }

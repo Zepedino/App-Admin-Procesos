@@ -18,6 +18,7 @@ VERSION_RESUMEN = "resumen/1.0"
 VERSION_DATOS = "datos_clave/1.1"
 VERSION_DOCUMENTOS = "documentos_exigidos/1.0"
 VERSION_CHAT = "chat/1.0"
+VERSION_EVALUACION = "evaluacion_comparativa/1.0"
 
 
 #: Preambulo comun. Se repite en cada tarea a proposito: el modelo atiende
@@ -149,10 +150,11 @@ PREGUNTA: {pregunta}
 RESPUESTA:"""
 
 
-_TAREAS = {
+_TAREAS: dict[str, tuple[str, str]] = {
     "datos_clave": (PROMPT_DATOS_CLAVE, VERSION_DATOS),
     "resumen": (PROMPT_RESUMEN, VERSION_RESUMEN),
     "documentos_exigidos": (PROMPT_DOCUMENTOS, VERSION_DOCUMENTOS),
+    # "evaluacion" se registra al final: su plantilla se define abajo.
 }
 
 
@@ -169,3 +171,51 @@ def version_de(tarea: str) -> str:
 
 def tareas_disponibles() -> list[str]:
     return sorted(_TAREAS)
+
+
+PROMPT_EVALUACION = """{reglas}
+
+TAREA: reconstruye COMO SE EVALUO esta licitacion y COMO QUEDO CADA OFERENTE.
+
+Esto no es el resumen de la licitacion. Lo que interesa es la comparacion:
+que criterios se usaron, cuanto pesaba cada uno, y que puntaje saco cada
+oferente en cada criterio. Es lo que explica por que gano quien gano.
+
+Busca sobre todo en el acta de evaluacion y en el acta de adjudicacion.
+
+Devuelve EXACTAMENTE este JSON:
+
+{{
+  "criterios": [
+    {{"codigo": "A", "nombre": "Metodologia y plan de trabajo",
+      "ponderacion": 20.0, "fuente": {{"documento": "...", "pagina": 2,
+      "fragmento": "..."}}}}
+  ],
+  "oferentes": [
+    {{"nombre": "...",
+      "adjudicado": true,
+      "monto_ofertado": "452173913",
+      "plazo_ofertado": "1140 dias corridos",
+      "puntaje_total": 85.2,
+      "puntajes": {{"A": 15.0, "B": 26.25}},
+      "fuente": {{"documento": "...", "pagina": 9, "fragmento": "..."}}}}
+  ],
+  "formula_precio": "...o null si no se describe",
+  "observaciones": "...o null"
+}}
+
+PRECISIONES:
+- "ponderacion" en porcentaje, como numero. Si la tabla dice 20%, pon 20.0.
+- "puntajes" usa como clave el MISMO "codigo" de la lista de criterios.
+- Si un oferente no tiene puntaje en un criterio, omite esa clave. No pongas 0.
+- "monto_ofertado": solo digitos, sin puntos ni simbolo de peso.
+- NO incluyas el RUT de ningun oferente, ni siquiera si aparece en el acta.
+- Si no hay acta de evaluacion entre los documentos, devuelve listas vacias y
+  explica en "observaciones" que falta ese documento.
+
+TEXTO:
+{texto}
+"""
+
+
+_TAREAS["evaluacion"] = (PROMPT_EVALUACION, VERSION_EVALUACION)

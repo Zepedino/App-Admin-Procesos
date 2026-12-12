@@ -81,6 +81,8 @@ def ficha(
     ctx.update({
         "datos": services.datos_de(s, codigo),
         "conversacion": services.conversacion_de(s, codigo),
+        "evaluacion": services.evaluacion_de(s, codigo),
+        "ofertas": services.ofertas_de(s, codigo),
         "titulo": f"Análisis · {ctx['codigo']}",
     })
     return plantillas.TemplateResponse(request, "paginas/analisis.html", ctx)
@@ -136,3 +138,44 @@ def descartar(
 ) -> RedirectResponse:
     services.descartar_dato(s, dato_id)
     return RedirectResponse(f"/analisis/{codigo.strip().upper()}", status_code=303)
+
+
+@router.post("/{codigo}/evaluacion")
+def lanzar_evaluacion(codigo: str, tareas: BackgroundTasks) -> RedirectResponse:
+    """Reconstruye criterios, pesos y el puntaje de cada oferente.
+
+    Separado del analisis general a proposito: el analisis sirve ANTES de
+    postular (que piden, cuanto, que plazo) y esto sirve DESPUES (como
+    repartieron los puntos). Son dos preguntas distintas y dos llamadas al
+    modelo distintas, y una no deberia esperar por la otra.
+    """
+    tareas.add_task(_evaluacion_en_segundo_plano, codigo.strip().upper())
+    return RedirectResponse(
+        f"/analisis/{codigo.strip().upper()}?evaluando=1", status_code=303
+    )
+
+
+def _evaluacion_en_segundo_plano(codigo: str) -> None:
+    try:
+        with sesion() as s:
+            services.extraer_evaluacion(s, codigo)
+            s.commit()
+    except Exception:
+        log.exception("la evaluacion fallo", extra={"codigo": codigo})
+
+
+@router.get("/competencia/historial", response_class=HTMLResponse)
+def historial_competencia(
+    request: Request, s: Session = Depends(dependencia_sesion)
+) -> HTMLResponse:
+    """Lo aprendido de todas las evaluaciones leidas, junto.
+
+    Una licitacion sola dice por que se perdio esa. Varias dicen donde se
+    pierde siempre, y cuanto pesa de verdad el precio en este rubro.
+    """
+    resumen = services.resumen_competencia(s)
+    return plantillas.TemplateResponse(
+        request,
+        "paginas/competencia.html",
+        {**resumen, "titulo": "Competencia · histórico"},
+    )
