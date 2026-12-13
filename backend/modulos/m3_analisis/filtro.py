@@ -1,0 +1,326 @@
+"""Matriz de decisión go/no-go (RF-3.4).
+
+Lógica pura: entran los datos de una licitación y una matriz de criterios con
+sus pesos, sale una nota explicada. Sin base de datos, sin red. Es la pieza
+que más se va a ajustar cuando Daniela vea las primeras notas, así que está
+aislada a propósito.
+
+DOS REGLAS QUE NO SON NEGOCIABLES, y que explican casi todo el diseño:
+
+1. **El score sugiere; la persona decide** (PRD RF-3.4). La nota nunca
+   descarta sola una licitación: ordena y explica. La decisión y su motivo se
+   registran aparte.
+
+2. **Un criterio sin dato no vale cero.** Un cero es una afirmación —"esto
+   está mal"— y haría que una licitación perfecta de la que todavía no
+   sabemos el monto apareciera como mala. Los criterios sin dato se apartan y
+   la nota declara qué porcentaje del peso alcanzó a cubrir. Una nota de 82
+   que cubre el 40 % de los pesos no es una nota de 82.
+
+Varios criterios del PRD dependen de módulos que aún no existen (capacidad en
+M4, margen en M8, caja en M6). Esos se declaran manuales: el sistema pide la
+nota en vez de inventarla, y cuando el módulo exista se cambia la fuente sin
+tocar esta lógica.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+#: Nota máxima. 0..100 porque es lo que la gente lee sin traducir.
+TOPE = 100.0
+
+
+@dataclass(frozen=True, slots=True)
+class Criterio:
+    """Un criterio de la matriz, con su peso y cómo se puntúa."""
+
+    codigo: str
+    nombre: str
+    peso: float
+    regla: str = ""          # "" = lo pone una persona
+    parametros: dict[str, Any] = field(default_factory=dict)
+    invertido: bool = False  # True: menos es mejor (competencia, reclamos)
+
+    @property
+    def automatico(self) -> bool:
+        return bool(self.regla)
+
+
+@dataclass(frozen=True, slots=True)
+class Nota:
+    """La nota de un criterio, con por qué salió eso."""
+
+    codigo: str
+    nombre: str
+    peso: float
+    nota: float | None
+    origen: str          # "automatica" | "manual" | "sin_dato"
+    explicacion: str = ""
+
+    @property
+    def puntuado(self) -> bool:
+        return self.nota is not None
+
+    @property
+    def aporte(self) -> float:
+        """Cuántos puntos de la nota final pone este criterio."""
+        return 0.0 if self.nota is None else round(self.nota * self.peso / 100, 2)
+
+
+@dataclass(frozen=True, slots=True)
+class Resultado:
+    notas: tuple[Nota, ...]
+    nota_final: float | None
+    cobertura: float          # % del peso total que sí se pudo puntuar
+    recomendacion: str        # "conviene" | "mirar" | "no_conviene" | "sin_datos"
+
+    @property
+    def sin_dato(self) -> tuple[Nota, ...]:
+        return tuple(n for n in self.notas if not n.puntuado)
+
+    @property
+    def fuertes(self) -> tuple[Nota, ...]:
+        """Lo que más empuja hacia arriba: peso alto y nota alta."""
+        return tuple(
+            sorted(
+                (n for n in self.notas if n.puntuado and n.nota >= 60),
+                key=lambda n: -n.aporte,
+            )
+        )
+
+    @property
+    def debiles(self) -> tuple[Nota, ...]:
+        """Dónde se cae. Ordenado por cuánto peso se está perdiendo ahí."""
+        return tuple(
+            sorted(
+                (n for n in self.notas if n.puntuado and n.nota < 60),
+                key=lambda n: -(n.peso * (TOPE - n.nota) / 100),
+            )
+        )
+
+
+# --- Reglas automáticas -----------------------------------------------------
+#
+# Cada regla recibe los datos de la licitación y los parámetros del criterio, y
+# devuelve (nota, explicación) o (None, por qué no se pudo). Devolver None es
+# una respuesta válida y frecuente: es lo que evita inventar.
+
+
+def _rampa(valor: float, malo: float, bueno: float) -> float:
+    """Nota lineal entre dos puntos. Funciona igual si bueno < malo."""
+    if bueno == malo:
+        return TOPE if valor >= bueno else 0.0
+    bruto = (valor - malo) / (bueno - malo)
+    return round(max(0.0, min(1.0, bruto)) * TOPE, 1)
+
+
+def _regla_monto(datos: dict, p: dict) -> tuple[float | None, str]:
+    monto = datos.get("monto")
+    if not monto:
+        return None, "La licitación todavía no tiene monto. La API no lo trae en 7 de cada 10; suele estar en las bases."
+    minimo = float(p.get("minimo") or 0)
+    ideal = float(p.get("ideal") or 1)
+    nota = _rampa(float(monto), minimo, ideal)
+    return nota, f"${monto:,.0f} contra un mínimo de ${minimo:,.0f} y un ideal de ${ideal:,.0f}".replace(",", ".")
+
+
+def _regla_dias_para_preparar(datos: dict, p: dict) -> tuple[float | None, str]:
+    dias = datos.get("dias_para_cierre")
+    if dias is None:
+        return None, "No se conoce la fecha de cierre."
+    if dias < 0:
+        return 0.0, "Ya cerró."
+    justo = float(p.get("justo") or 5)
+    comodo = float(p.get("comodo") or 20)
+    return _rampa(float(dias), justo, comodo), (
+        f"Quedan {dias} días para presentar. Por debajo de {justo:.0f} va justo; "
+        f"desde {comodo:.0f} se prepara con calma."
+    )
+
+
+def _regla_plazo_ejecucion(datos: dict, p: dict) -> tuple[float | None, str]:
+    dias = datos.get("plazo_ejecucion_dias")
+    if not dias:
+        return None, "El plazo de ejecución no está extraído. Suele venir en las bases."
+    corto = float(p.get("corto") or 180)
+    ideal = float(p.get("ideal") or 720)
+    return _rampa(float(dias), corto, ideal), (
+        f"{dias:.0f} días de contrato. Un contrato largo da continuidad de carga."
+    )
+
+
+def _regla_reclamos_pago(datos: dict, p: dict) -> tuple[float | None, str]:
+    n = datos.get("reclamos_pago_12m")
+    if n is None:
+        return None, "No se ha leído la ficha pública del portal, que es donde sale este dato."
+    tolera = float(p.get("tolera") or 5)
+    nota = _rampa(float(n), tolera, 0)
+    cuantos = "ningún reclamo" if n == 0 else f"{n} reclamos"
+    return nota, f"El organismo tiene {cuantos} por incumplir el plazo de pago en 12 meses."
+
+
+def _regla_competencia(datos: dict, p: dict) -> tuple[float | None, str]:
+    n = datos.get("oferentes_tipicos")
+    if n is None:
+        return None, "Todavía no hay cuadros de ofertas leídos de este organismo."
+    muchos = float(p.get("muchos") or 8)
+    return _rampa(float(n), muchos, 1), (
+        f"En este organismo se presentan {n:.1f} oferentes en promedio."
+    )
+
+
+def _regla_encaje(datos: dict, p: dict) -> tuple[float | None, str]:
+    puntaje = datos.get("puntaje_radar")
+    if puntaje is None:
+        return None, "El radar no puntuó esta licitación."
+    palabras = datos.get("palabras_radar") or []
+    detalle = ", ".join(palabras[:4]) if palabras else "sin palabras del perfil"
+    return round(float(puntaje) * TOPE, 1), f"Encaje con el perfil: {detalle}."
+
+
+#: Reglas disponibles. Añadir una es añadir una función y una línea aquí.
+REGLAS = {
+    "monto": _regla_monto,
+    "dias_para_preparar": _regla_dias_para_preparar,
+    "plazo_ejecucion": _regla_plazo_ejecucion,
+    "reclamos_pago": _regla_reclamos_pago,
+    "competencia": _regla_competencia,
+    "encaje_tecnico": _regla_encaje,
+}
+
+
+def evaluar(
+    criterios: list[Criterio],
+    datos: dict,
+    manuales: dict[str, float] | None = None,
+    *,
+    umbral_conviene: float = 70.0,
+    umbral_descarta: float = 40.0,
+) -> Resultado:
+    """Aplica la matriz a una licitación. No decide: puntúa y explica."""
+    manuales = manuales or {}
+    notas: list[Nota] = []
+
+    for c in criterios:
+        if c.codigo in manuales and manuales[c.codigo] is not None:
+            notas.append(
+                Nota(
+                    codigo=c.codigo,
+                    nombre=c.nombre,
+                    peso=c.peso,
+                    nota=max(0.0, min(TOPE, float(manuales[c.codigo]))),
+                    origen="manual",
+                    explicacion="Lo puso una persona.",
+                )
+            )
+            continue
+
+        if not c.automatico:
+            notas.append(
+                Nota(
+                    codigo=c.codigo,
+                    nombre=c.nombre,
+                    peso=c.peso,
+                    nota=None,
+                    origen="sin_dato",
+                    explicacion="Este criterio lo pone una persona y todavía no está puntuado.",
+                )
+            )
+            continue
+
+        regla = REGLAS.get(c.regla)
+        if regla is None:
+            notas.append(
+                Nota(
+                    codigo=c.codigo,
+                    nombre=c.nombre,
+                    peso=c.peso,
+                    nota=None,
+                    origen="sin_dato",
+                    explicacion=f"La regla «{c.regla}» no existe. Revisa la matriz.",
+                )
+            )
+            continue
+
+        valor, por_que = regla(datos, c.parametros or {})
+        notas.append(
+            Nota(
+                codigo=c.codigo,
+                nombre=c.nombre,
+                peso=c.peso,
+                nota=valor,
+                origen="automatica" if valor is not None else "sin_dato",
+                explicacion=por_que,
+            )
+        )
+
+    peso_total = sum(c.peso for c in criterios) or 1.0
+    peso_cubierto = sum(n.peso for n in notas if n.puntuado)
+    cobertura = round(peso_cubierto / peso_total * 100, 1)
+
+    if peso_cubierto == 0:
+        return Resultado(tuple(notas), None, 0.0, "sin_datos")
+
+    # La nota se normaliza sobre el peso que SÍ se pudo puntuar. Si no, un
+    # criterio sin dato se comportaria como un cero encubierto.
+    final = round(
+        sum(n.nota * n.peso for n in notas if n.puntuado) / peso_cubierto, 1
+    )
+
+    if final >= umbral_conviene:
+        reco = "conviene"
+    elif final < umbral_descarta:
+        reco = "no_conviene"
+    else:
+        reco = "mirar"
+    return Resultado(tuple(notas), final, cobertura, reco)
+
+
+def pesos_cuadran(criterios: list[Criterio]) -> tuple[bool, float]:
+    """¿Los pesos suman 100? Se avisa, no se corrige solo.
+
+    Normalizar por detrás haria que editar un peso cambiara en silencio todos
+    los demas, y nadie entenderia por que se movio la nota.
+    """
+    total = round(sum(c.peso for c in criterios), 2)
+    return abs(total - 100.0) < 0.01, total
+
+
+# --- Leer números de lo que el modelo extrajo -------------------------------
+#
+# Los datos extraídos se guardan como texto, tal como aparecen en el documento
+# ("$452.173.913.-", "1.140 DÍAS"). Para puntuar hay que convertirlos, y en
+# Chile el punto es separador de miles y la coma es el decimal — al revés que
+# en el formato que asume `float()`.
+
+
+def numero_chileno(texto: str) -> float | None:
+    """Saca el primer número de un texto en formato chileno.
+
+    Devuelve None si no hay ninguno, en vez de cero: un cero aquí haría que
+    "monto por confirmar" puntuara como "monto de cero pesos".
+    """
+    if not texto:
+        return None
+    import re as _re
+
+    m = _re.search(r"\d[\d.]*(?:,\d+)?", str(texto))
+    if not m:
+        return None
+    crudo = m.group(0).replace(".", "").replace(",", ".")
+    try:
+        return float(crudo)
+    except ValueError:
+        return None
+
+
+#: Unidades que NO son pesos. Un monto en UF leído como pesos daría una cifra
+#: mil veces menor y una nota absurda, sin que nada lo delate.
+_NO_SON_PESOS = ("uf", "unidad", "utm", "usd", "dólar", "dolar", "euro")
+
+
+def esta_en_pesos(texto: str) -> bool:
+    bajo = (texto or "").lower()
+    return not any(u in bajo for u in _NO_SON_PESOS)

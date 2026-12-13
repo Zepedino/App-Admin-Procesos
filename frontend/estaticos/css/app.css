@@ -152,6 +152,7 @@ code, .mono { font-family: var(--mono); font-size: .86em; }
 .aviso.atencion { background: var(--atencion-suave); border-color: var(--atencion); color: var(--atencion); }
 .aviso.critico  { background: var(--critico-suave);  border-color: var(--critico);  color: var(--critico); }
 .aviso.info     { background: var(--info-suave);     border-color: var(--info);     color: var(--info); }
+.aviso.ok       { background: var(--ok-suave);       border-color: var(--ok);       color: var(--ok); }
 .aviso a { color: inherit; text-decoration: underline; }
 
 .marca-ia {

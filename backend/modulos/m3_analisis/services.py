@@ -9,19 +9,25 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import UTC
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.conectores.ia import OrigenDocumento, SolicitudAnalisis, obtener_llm
 from backend.conectores.portal import obtener_portal
+from backend.modulos.m3_analisis import filtro
 from backend.modulos.m3_analisis.models import (
     Analisis,
+    CriterioDecision,
     CuadroDeOfertas,
     DatoExtraido,
+    DecisionLicitacion,
     EstadoAnalisis,
     EvaluacionLicitacion,
+    MatrizDecision,
     MensajeChat,
+    NotaDecision,
     OfertaEvaluada,
     TipoDato,
 )
@@ -803,3 +809,203 @@ def discrepancias_de_monto(
                 .replace(",", ".")
             )
     return avisos
+
+
+# --- Matriz de decisión go/no-go (RF-3.4) -----------------------------------
+
+
+def matriz_activa(s: Session) -> MatrizDecision | None:
+    return s.execute(
+        select(MatrizDecision).where(MatrizDecision.activa.is_(True))
+    ).scalars().first()
+
+
+def criterios_de(s: Session, matriz_id: int) -> list[CriterioDecision]:
+    return list(
+        s.execute(
+            select(CriterioDecision)
+            .where(
+                CriterioDecision.matriz_id == matriz_id,
+                CriterioDecision.activo.is_(True),
+            )
+            .order_by(CriterioDecision.orden, CriterioDecision.id)
+        ).scalars()
+    )
+
+
+def _dias_hasta(fecha) -> int | None:
+    if not fecha:
+        return None
+    if fecha.tzinfo is None:
+        fecha = fecha.replace(tzinfo=UTC)
+    return (fecha - ahora_utc()).days
+
+
+def _oferentes_tipicos(s: Session, organismo_id: int | None) -> float | None:
+    """Cuántos se presentan, en promedio, en los cuadros ya leídos.
+
+    No se filtra por organismo todavía: con pocos cuadros leídos, filtrar deja
+    cero datos y el criterio se apagaría siempre. Cuando haya volumen, aquí es
+    donde se acota.
+    """
+    cuadros = list(s.execute(select(CuadroDeOfertas)).scalars())
+    cuentas = [len(c.ofertas or []) for c in cuadros if c.ofertas]
+    return round(sum(cuentas) / len(cuentas), 1) if cuentas else None
+
+
+def datos_para_la_matriz(s: Session, codigo: str) -> dict:
+    """Reúne lo que las reglas necesitan, sin que M3 conozca a M1 ni a M2.
+
+    Cada dato viene de donde ya vive: el catálogo publica lo de los otros
+    módulos y lo propio sale de las tablas de M3. Lo que no esté, falta — y el
+    criterio correspondiente lo dirá en vez de puntuar a ciegas.
+    """
+    codigo = codigo.strip().upper()
+    datos: dict = {"codigo": codigo}
+
+    ficha = buscar("licitacion", codigo)
+    if ficha:
+        datos["monto"] = ficha.datos.get("monto_estimado")
+        datos["dias_para_cierre"] = _dias_hasta(ficha.datos.get("fecha_cierre"))
+        datos["puntaje_radar"] = ficha.datos.get("puntaje_radar")
+        datos["palabras_radar"] = ficha.datos.get("palabras_radar") or []
+        datos["organismo_id"] = ficha.datos.get("organismo_id")
+
+    portal = buscar("ficha_portal", codigo)
+    if portal:
+        datos["reclamos_pago_12m"] = portal.datos.get("reclamos_pago_12m")
+
+    # Lo que la IA sacó de las bases pisa al dato de la API: el monto real
+    # suele estar solo en las bases, y el plazo nunca viene por API.
+    for d in datos_de(s, codigo):
+        if d.descartado:
+            continue
+        crudo = d.valor_corregido or d.valor or ""
+        valor = filtro.numero_chileno(crudo)
+        if valor is None:
+            continue
+        if d.tipo == TipoDato.MONTO and filtro.esta_en_pesos(crudo):
+            datos["monto"] = valor
+        if d.tipo == TipoDato.PLAZO:
+            datos["plazo_ejecucion_dias"] = valor
+
+    datos["oferentes_tipicos"] = _oferentes_tipicos(s, datos.get("organismo_id"))
+    return datos
+
+
+def notas_manuales_de(s: Session, codigo: str) -> dict[str, NotaDecision]:
+    codigo = codigo.strip().upper()
+    return {
+        n.criterio_codigo: n
+        for n in s.execute(
+            select(NotaDecision).where(NotaDecision.licitacion_codigo == codigo)
+        ).scalars()
+    }
+
+
+def puntuar(s: Session, codigo: str) -> filtro.Resultado | None:
+    """Aplica la matriz activa. Devuelve None si no hay matriz configurada."""
+    m = matriz_activa(s)
+    if m is None:
+        return None
+    criterios = [
+        filtro.Criterio(
+            codigo=c.codigo,
+            nombre=c.nombre,
+            peso=c.peso,
+            regla=c.regla,
+            parametros=c.parametros or {},
+        )
+        for c in criterios_de(s, m.id)
+    ]
+    manuales = {k: v.nota for k, v in notas_manuales_de(s, codigo).items()}
+    return filtro.evaluar(
+        criterios,
+        datos_para_la_matriz(s, codigo),
+        manuales,
+        umbral_conviene=m.umbral_conviene,
+        umbral_descarta=m.umbral_descarta,
+    )
+
+
+def poner_nota(
+    s: Session, codigo: str, criterio_codigo: str, nota: float, comentario: str = ""
+) -> NotaDecision:
+    """Guarda la nota que una persona le puso a un criterio."""
+    codigo = codigo.strip().upper()
+    fila = notas_manuales_de(s, codigo).get(criterio_codigo)
+    anterior = fila.nota if fila else None
+    if fila is None:
+        fila = NotaDecision(licitacion_codigo=codigo, criterio_codigo=criterio_codigo)
+        s.add(fila)
+    fila.nota = max(0.0, min(filtro.TOPE, float(nota)))
+    fila.comentario = (comentario or "").strip()[:900]
+    s.flush()
+    registrar(
+        s,
+        accion="poner_nota",
+        entidad="licitacion",
+        entidad_id=codigo,
+        campo=f"nota.{criterio_codigo}",
+        valor_anterior=str(anterior) if anterior is not None else "",
+        valor_nuevo=str(fila.nota),
+        motivo=fila.comentario,
+        modulo="m3_analisis",
+    )
+    return fila
+
+
+def decision_de(s: Session, codigo: str) -> DecisionLicitacion | None:
+    codigo = codigo.strip().upper()
+    return s.execute(
+        select(DecisionLicitacion).where(
+            DecisionLicitacion.licitacion_codigo == codigo
+        )
+    ).scalar_one_or_none()
+
+
+def decidir(
+    s: Session, codigo: str, decision: str, motivo: str
+) -> DecisionLicitacion:
+    """Registra la decisión humana. El score sugiere; la persona decide.
+
+    El motivo es obligatorio: una decisión sin motivo no se puede revisar
+    después, y revisar las decisiones pasadas contra el resultado es justo lo
+    que hace que la matriz mejore.
+    """
+    codigo = codigo.strip().upper()
+    motivo = (motivo or "").strip()
+    if decision not in ("postular", "descartar"):
+        raise ValueError("La decisión solo puede ser «postular» o «descartar».")
+    if not motivo:
+        raise ValueError("Hay que escribir por qué. Una decisión sin motivo no sirve luego.")
+
+    r = puntuar(s, codigo)
+    fila = decision_de(s, codigo)
+    if fila is None:
+        fila = DecisionLicitacion(licitacion_codigo=codigo)
+        s.add(fila)
+    anterior = fila.decision
+    fila.decision = decision
+    fila.motivo = motivo[:1200]
+    fila.nota_al_decidir = r.nota_final if r else None
+    fila.cobertura_al_decidir = r.cobertura if r else None
+    fila.decidido_en = ahora_utc()
+    s.flush()
+
+    registrar(
+        s,
+        accion="decidir",
+        entidad="licitacion",
+        entidad_id=codigo,
+        campo="decision",
+        valor_anterior=anterior,
+        valor_nuevo=decision,
+        motivo=motivo[:400],
+        modulo="m3_analisis",
+    )
+    log.info(
+        "decisión registrada",
+        extra={"codigo": codigo, "decision": decision, "nota": fila.nota_al_decidir},
+    )
+    return fila

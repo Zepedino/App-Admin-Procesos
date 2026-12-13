@@ -109,8 +109,42 @@ def _licitaciones_con_documentos() -> list[FichaResumen]:
     ]
 
 
+def _ficha_del_portal(codigo: str):
+    """Lo que M2 leyó de la ficha pública y otro módulo puede necesitar.
+
+    En concreto, los reclamos por incumplir el plazo de pago: es riesgo de
+    contraparte y la matriz de decisión de M3 lo usa. Va por el catálogo
+    porque M3 no puede importar M2.
+    """
+    from sqlalchemy import select
+
+    from backend.modulos.m2_documentos.models import ConsultaPortal
+    from backend.nucleo.catalogo import FichaResumen
+    from backend.nucleo.db import sesion
+
+    codigo = codigo.strip().upper()
+    with sesion() as s:
+        c = s.execute(
+            select(ConsultaPortal).where(ConsultaPortal.licitacion_codigo == codigo)
+        ).scalar_one_or_none()
+        if c is None:
+            return None
+        return FichaResumen(
+            clave=codigo,
+            titulo=f"Ficha del portal · {codigo}",
+            url_interna=f"/documentos/{codigo}",
+            url_externa=c.url_ficha or "",
+            datos={
+                "reclamos_pago_12m": c.reclamos_pago_12m,
+                "estado": c.estado,
+                "consultado_en": c.consultado_en,
+            },
+        )
+
+
 def registrar_suscripciones() -> None:
     from backend.nucleo.catalogo import registrar_buscador, registrar_listador
 
     registrar_buscador("documentos_texto", _texto_de_licitacion)
+    registrar_buscador("ficha_portal", _ficha_del_portal)
     registrar_listador("documentos_indice", _licitaciones_con_documentos)

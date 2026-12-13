@@ -1,12 +1,13 @@
 {% extends "base/base.html" %}
 
-{% block contenido %}
-
-  <h1>Competencia</h1>
-  <p class="tenue">
+{% block subtitulo %}
+  <p class="suave">
     Lo que enseñan juntas todas las actas de evaluación leídas. Una licitación
     sola explica una derrota; varias muestran dónde se pierde siempre.
   </p>
+{% endblock %}
+
+{% block contenido %}
 
   {% if total_evaluaciones == 0 %}
     <div class="aviso info">

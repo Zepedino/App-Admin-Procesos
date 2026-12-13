@@ -272,7 +272,77 @@ guardar.
 
 ---
 
-## 6. Chat sobre una licitación
+## 6. ¿Conviene postular? La matriz de decisión
+
+La empresa define **con qué criterios y con qué peso** se puntúa una
+licitación. El sistema puntúa solo lo que puede, pide a mano lo que no, y
+pone una nota de 0 a 100 con una recomendación.
+
+### Los criterios vienen cargados y se editan en pantalla
+
+| Criterio | Peso inicial | De dónde sale |
+|---|---|---|
+| Encaje técnico | 20 % | Automático — puntaje del radar |
+| Monto | 15 % | Automático — API o bases |
+| Tiempo para preparar la oferta | 10 % | Automático — días hasta el cierre |
+| Plazo de ejecución | 5 % | Automático — de las bases |
+| El organismo paga a tiempo | 10 % | Automático — reclamos de la ficha del portal |
+| Competencia esperada | 10 % | Automático — cuadros de ofertas leídos |
+| Experiencia exigida vs la que hay | 15 % | **Lo pone una persona** |
+| Capacidad disponible en el periodo | 10 % | **Lo pone una persona** |
+| Margen esperado | 5 % | **Lo pone una persona** |
+
+Los pesos son los del PRD, no los de la empresa: **hay que ajustarlos con
+Daniela**. Se cambian desde la pantalla, sin tocar código, y las notas se
+recalculan solas.
+
+### Dos reglas que hacen que la nota sea honesta
+
+**Un criterio sin dato no vale cero.** Un cero afirma «esto está mal», y haría
+que una licitación buena de la que todavía no se sabe el monto apareciera como
+mala. Los criterios sin dato se apartan, y la nota **declara qué porcentaje de
+los pesos alcanzó a cubrir**.
+
+Caso real medido:
+
+> **57,1 / 100 · hay que mirarla**
+> Esta nota cubre el **50 %** de los pesos. Falta puntuar lo de abajo: con
+> esta cobertura la nota dice poco.
+>
+> **Dónde se cae:** Tiempo para preparar la oferta (0,0) · El organismo paga a
+> tiempo (0,0)
+
+Tras poner a mano la nota de experiencia, pasó a **61,3 con 65 % de
+cobertura**. La nota se mueve, y se ve por qué.
+
+**El score sugiere; la persona decide** (PRD RF-3.4). Los botones son
+*Postular* y *Descartar*, y **el motivo es obligatorio**: una decisión sin
+motivo no se puede revisar después contra lo que realmente pasó. La decisión
+guarda la nota y la cobertura de ese momento, y todo queda en la auditoría.
+
+### Cada nota dice por qué
+
+Ninguna nota es un número suelto:
+
+- *«$452.173.913 contra un mínimo de $50.000.000 y un ideal de $400.000.000»*
+- *«El organismo tiene 7 reclamos por incumplir el plazo de pago en 12 meses»*
+- *«En este organismo se presentan 2,0 oferentes en promedio»*
+- *«Ya cerró»*
+
+### Lo que todavía pone una persona, y por qué
+
+No es falta de código: tres criterios dependen de módulos que aún no existen
+—capacidad en M4, margen en M8, caja en M6—. El sistema **pide la nota en vez
+de inventarla**, con una ayuda de qué mirar. Cuando el módulo exista, se le
+asigna una regla y la matriz no cambia de forma.
+
+Es también la vía para la idea de **cruzarlo con el presupuesto de la
+empresa**: el criterio de margen ya está en la matriz con su peso; lo que
+falta es la fuente que lo alimente.
+
+---
+
+## 7. Chat sobre una licitación
 
 Se elige una licitación y se le pregunta en lenguaje normal. Responde **solo con
 los documentos cargados** y cita documento y página.
@@ -293,7 +363,7 @@ que no sabe.
 
 ---
 
-## 7. Procesos documentados
+## 8. Procesos documentados
 
 El problema de origen del levantamiento era que los procesos no estaban escritos.
 
@@ -305,7 +375,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 8. Lo que protege al usuario
+## 9. Lo que protege al usuario
 
 | Protección | Cómo funciona |
 |---|---|
@@ -320,7 +390,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 9. La base de datos del sistema
+## 10. La base de datos del sistema
 
 Todo lo anterior se apoya en un único modelo de datos. El modelo lo diseñó
 Carlos Zepeda, como parte de la aplicación conjunta que desarrolla junto a
@@ -329,7 +399,7 @@ sin pisarse y que nada se digite dos veces.
 
 | Qué tiene | Detalle |
 |---|---|
-| **21 tablas, 315 campos** | Licitaciones, organismos, anexos y sus versiones, consultas al portal, análisis, datos extraídos, evaluaciones y ofertas comparadas, cuadro de ofertas del portal, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
+| **25 tablas, 359 campos** | Licitaciones, organismos, anexos y sus versiones, consultas al portal, análisis, datos extraídos, evaluaciones y ofertas comparadas, cuadro de ofertas del portal, matriz de decisión con sus criterios, notas y decisiones, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
 | Esquema versionado | Cada cambio del modelo queda como migración. Una instalación nueva y una que ya tenía datos terminan con el mismo esquema, sin tocar nada a mano |
 | El mismo código, dos motores | SQLite para trabajar en un computador sin instalar nada; PostgreSQL para producción |
 | Fechas siempre en la misma zona | Las fechas se guardan y se comparan en UTC |
@@ -369,9 +439,9 @@ No hace falta escribir ningún comando.
 ## Estado de construcción
 
 **Operativo:** radar, descarga automática de anexos desde el portal, documentos,
-análisis con IA, comparación de ofertas y competencia, chat, procesos
-documentados.
-**167 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
+análisis con IA, comparación de ofertas y competencia, matriz de decisión
+go/no-go, chat, procesos documentados.
+**191 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
 
 **Lo que falta, y por qué:**
 

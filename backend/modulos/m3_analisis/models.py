@@ -314,3 +314,84 @@ class CuadroDeOfertas(ModeloBase):
         if not con_total:
             return ""
         return min(con_total, key=lambda o: o["total"])["proveedor"]
+
+
+# --- Matriz de decisión go/no-go (RF-3.4) -----------------------------------
+
+
+class MatrizDecision(ModeloBase, Auditable):
+    """La matriz con la que se puntúa si conviene postular.
+
+    Los pesos los pone la empresa, no el sistema. Los umbrales también: lo que
+    para una consultora es «conviene» para otra es «mirar».
+    """
+
+    __tablename__ = "matrices_decision"
+
+    nombre: Mapped[str] = mapped_column(String(120))
+    descripcion: Mapped[str] = mapped_column(Text, default="")
+    activa: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    umbral_conviene: Mapped[float] = mapped_column(Float, default=70.0)
+    umbral_descarta: Mapped[float] = mapped_column(Float, default=40.0)
+
+
+class CriterioDecision(ModeloBase, Auditable):
+    """Un criterio con su peso. Editable sin tocar código (RF-3.4)."""
+
+    __tablename__ = "criterios_decision"
+    __table_args__ = (Index("ix_criterio_matriz_codigo", "matriz_id", "codigo"),)
+
+    matriz_id: Mapped[int] = mapped_column(Integer, index=True)
+    codigo: Mapped[str] = mapped_column(String(40))
+    nombre: Mapped[str] = mapped_column(String(160))
+    peso: Mapped[float] = mapped_column(Float, default=0.0)
+    #: Nombre de la regla automática en `filtro.REGLAS`. Vacío = lo pone una persona.
+    regla: Mapped[str] = mapped_column(String(40), default="")
+    parametros: Mapped[dict] = mapped_column(JSON, default=dict)
+    #: Qué mirar al puntuarlo a mano. Sin esto, cada persona puntúa otra cosa.
+    ayuda: Mapped[str] = mapped_column(Text, default="")
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    @property
+    def automatico(self) -> bool:
+        return bool(self.regla)
+
+
+class NotaDecision(ModeloBase, Auditable):
+    """La nota que una persona le puso a un criterio en una licitación.
+
+    Solo las manuales se guardan. Las automáticas se recalculan cada vez: si
+    se congelaran, cambiar un peso o traer un dato nuevo del portal dejaría
+    notas viejas conviviendo con nuevas y nadie sabría cuál está mirando.
+    """
+
+    __tablename__ = "notas_decision"
+    __table_args__ = (
+        Index("ix_nota_licitacion_criterio", "licitacion_codigo", "criterio_codigo"),
+    )
+
+    licitacion_codigo: Mapped[str] = mapped_column(String(40), index=True)
+    criterio_codigo: Mapped[str] = mapped_column(String(40))
+    nota: Mapped[float] = mapped_column(Float)
+    comentario: Mapped[str] = mapped_column(Text, default="")
+
+
+class DecisionLicitacion(ModeloBase, Auditable):
+    """Qué se decidió y por qué. El score sugiere; la persona decide."""
+
+    __tablename__ = "decisiones_licitacion"
+
+    licitacion_codigo: Mapped[str] = mapped_column(String(40), index=True, unique=True)
+    #: "postular" | "descartar". Vacío mientras no se decide.
+    decision: Mapped[str] = mapped_column(String(20), default="")
+    #: Obligatorio al decidir: una decisión sin motivo no se puede revisar después.
+    motivo: Mapped[str] = mapped_column(Text, default="")
+    #: La nota al momento de decidir, para poder contrastarla con el resultado.
+    nota_al_decidir: Mapped[float | None] = mapped_column(Float, default=None)
+    cobertura_al_decidir: Mapped[float | None] = mapped_column(Float, default=None)
+    decidido_en: Mapped[datetime | None] = mapped_column(FechaHoraUTC, default=None)
+
+    @property
+    def decidida(self) -> bool:
+        return bool(self.decision)

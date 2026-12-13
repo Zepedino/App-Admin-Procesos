@@ -314,7 +314,103 @@ def _cargar_semilla() -> dict:
                 )
             creados["estados_ciclo"] = len(etapas)
 
+        creados["criterios_matriz"] = _sembrar_matriz(s)
+
     return creados
+
+
+#: Matriz de decisión inicial (PRD RF-3.4). Es un punto de partida explícito y
+#: editable desde la aplicación, no un valor escondido en el código.
+#:
+#: Los pesos son del PRD, no de la empresa: hay que ajustarlos con Daniela. Y
+#: varios criterios quedan MANUALES a propósito, porque su fuente son módulos
+#: que todavía no existen (capacidad en M4, margen en M8, caja en M6). El
+#: sistema pide la nota en vez de inventarla; cuando el módulo exista, se le
+#: pone una regla y esta lista no cambia de forma.
+_CRITERIOS_INICIALES = [
+    {
+        "codigo": "encaje_tecnico", "nombre": "Encaje técnico", "peso": 20.0,
+        "regla": "encaje_tecnico", "orden": 1,
+        "ayuda": "Cuánto se parece al trabajo que la consultora ya hace.",
+    },
+    {
+        "codigo": "monto", "nombre": "Monto", "peso": 15.0, "regla": "monto",
+        "parametros": {"minimo": 50_000_000, "ideal": 400_000_000}, "orden": 2,
+        "ayuda": "Tamaño del contrato. Ajusta el mínimo y el ideal a la empresa.",
+    },
+    {
+        "codigo": "dias_para_preparar", "nombre": "Tiempo para preparar la oferta",
+        "peso": 10.0, "regla": "dias_para_preparar",
+        "parametros": {"justo": 5, "comodo": 20}, "orden": 3,
+        "ayuda": "Días hasta el cierre. Poco tiempo es una oferta peor, no solo apuro.",
+    },
+    {
+        "codigo": "plazo_ejecucion", "nombre": "Plazo de ejecución", "peso": 5.0,
+        "regla": "plazo_ejecucion", "parametros": {"corto": 180, "ideal": 720},
+        "orden": 4,
+        "ayuda": "Un contrato largo da continuidad de carga al equipo.",
+    },
+    {
+        "codigo": "reclamos_pago", "nombre": "El organismo paga a tiempo",
+        "peso": 10.0, "regla": "reclamos_pago", "parametros": {"tolera": 5},
+        "orden": 5,
+        "ayuda": "Reclamos por incumplir el plazo de pago, de la ficha del portal.",
+    },
+    {
+        "codigo": "competencia", "nombre": "Competencia esperada", "peso": 10.0,
+        "regla": "competencia", "parametros": {"muchos": 8}, "orden": 6,
+        "ayuda": "Cuántos suelen presentarse. Sale de los cuadros de ofertas leídos.",
+    },
+    {
+        "codigo": "experiencia", "nombre": "Experiencia que exigen vs la que hay",
+        "peso": 15.0, "orden": 7,
+        "ayuda": (
+            "Mira en las bases la experiencia mínima y el equipo exigido, y "
+            "compáralo con lo que la consultora puede acreditar hoy. 100 = se "
+            "cumple de sobra; 0 = no se alcanza."
+        ),
+    },
+    {
+        "codigo": "capacidad", "nombre": "Capacidad disponible en el periodo",
+        "peso": 10.0, "orden": 8,
+        "ayuda": (
+            "¿Hay equipo libre en esas fechas? Lo pone una persona hasta que "
+            "exista M4, que es quien tendrá el calendario de carga."
+        ),
+    },
+    {
+        "codigo": "margen", "nombre": "Margen esperado", "peso": 5.0, "orden": 9,
+        "ayuda": (
+            "Monto contra costo estimado. Lo pone una persona hasta que exista "
+            "M8, que es quien tendrá el histórico de horas y costos."
+        ),
+    },
+]
+
+
+def _sembrar_matriz(s) -> int:
+    """Crea la matriz de decisión inicial si no hay ninguna."""
+    from sqlalchemy import select
+
+    from backend.modulos.m3_analisis.models import CriterioDecision, MatrizDecision
+
+    if s.execute(select(MatrizDecision)).first():
+        return 0
+
+    matriz = MatrizDecision(
+        nombre="Matriz de decisión (borrador)",
+        activa=True,
+        descripcion=(
+            "Punto de partida con los criterios del PRD RF-3.4. AJUSTAR los "
+            "pesos con Daniela: el sistema no sabe qué importa en esta empresa."
+        ),
+    )
+    s.add(matriz)
+    s.flush()
+
+    for c in _CRITERIOS_INICIALES:
+        s.add(CriterioDecision(matriz_id=matriz.id, **c))
+    return len(_CRITERIOS_INICIALES)
 
 
 def cmd_sync_dia(args: argparse.Namespace) -> int:

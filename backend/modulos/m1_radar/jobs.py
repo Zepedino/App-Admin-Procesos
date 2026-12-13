@@ -188,9 +188,15 @@ def _buscar_licitacion(codigo: str):
             url_externa=lic.url_mercado_publico,
             datos={
                 "organismo": lic.nombre_organismo or "",
+                "organismo_id": lic.organismo_id,
                 "estado_seguimiento": lic.estado_seguimiento,
                 "fecha_cierre": lic.fecha_cierre,
                 "monto_estimado": lic.monto_estimado,
+                # Para la matriz de decisión de M3 (RF-3.4): el encaje con el
+                # perfil ya está calculado aquí y no hay por qué recalcularlo
+                # en otro módulo con otra lógica.
+                "puntaje_radar": lic.puntaje_perfil,
+                "palabras_radar": list((lic.coincidencias or {}).get("palabras", [])),
             },
         )
 

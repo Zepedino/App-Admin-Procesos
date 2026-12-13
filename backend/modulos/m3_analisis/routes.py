@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from backend.conectores.ia import obtener_llm
-from backend.modulos.m3_analisis import services
+from backend.modulos.m3_analisis import filtro, services
 from backend.nucleo.catalogo import buscar, listar
 from backend.nucleo.db import dependencia_sesion, sesion
 from backend.nucleo.logging import obtener_logger
@@ -84,6 +86,15 @@ def ficha(
         "evaluacion": services.evaluacion_de(s, codigo),
         "ofertas": services.ofertas_de(s, codigo),
         "cuadro": services.cuadro_de(s, codigo),
+        "matriz": services.matriz_activa(s),
+        "criterios": (
+            services.criterios_de(s, services.matriz_activa(s).id)
+            if services.matriz_activa(s)
+            else []
+        ),
+        "puntaje": services.puntuar(s, codigo),
+        "notas_manuales": services.notas_manuales_de(s, codigo),
+        "decision": services.decision_de(s, codigo),
         "discrepancias": services.discrepancias_de_monto(
             services.cuadro_de(s, codigo), services.ofertas_de(s, codigo)
         ),
@@ -205,3 +216,101 @@ def _cuadro_en_segundo_plano(codigo: str) -> None:
             s.commit()
     except Exception:
         log.exception("el cuadro de ofertas falló", extra={"codigo": codigo})
+
+
+# --- Matriz de decisión (RF-3.4) --------------------------------------------
+
+
+@router.get("/matriz/criterios", response_class=HTMLResponse)
+def ver_matriz(
+    request: Request, s: Session = Depends(dependencia_sesion)
+) -> HTMLResponse:
+    """Los criterios y sus pesos. Es lo que la empresa ajusta, no el sistema."""
+    m = services.matriz_activa(s)
+    criterios = services.criterios_de(s, m.id) if m else []
+    cuadran, total = filtro.pesos_cuadran(
+        [filtro.Criterio(c.codigo, c.nombre, c.peso, c.regla) for c in criterios]
+    )
+    return plantillas.TemplateResponse(
+        request,
+        "paginas/matriz.html",
+        {
+            "matriz": m,
+            "criterios": criterios,
+            "pesos_cuadran": cuadran,
+            "peso_total": total,
+            "reglas": sorted(filtro.REGLAS),
+            "titulo": "Matriz de decisión",
+        },
+    )
+
+
+@router.post("/matriz/pesos")
+async def guardar_pesos(
+    request: Request, s: Session = Depends(dependencia_sesion)
+) -> RedirectResponse:
+    """Guarda los pesos y los umbrales de un golpe."""
+    formulario = dict(await request.form())
+    m = services.matriz_activa(s)
+    if m is None:
+        return RedirectResponse("/analisis/matriz/criterios", status_code=303)
+
+    for c in services.criterios_de(s, m.id):
+        crudo = formulario.get(f"peso_{c.codigo}")
+        if crudo not in (None, ""):
+            try:
+                c.peso = max(0.0, float(str(crudo).replace(",", ".")))
+            except ValueError:
+                pass
+    for campo in ("umbral_conviene", "umbral_descarta"):
+        crudo = formulario.get(campo)
+        if crudo not in (None, ""):
+            try:
+                setattr(m, campo, float(str(crudo).replace(",", ".")))
+            except ValueError:
+                pass
+    s.commit()
+    return RedirectResponse("/analisis/matriz/criterios?guardado=1", status_code=303)
+
+
+@router.post("/{codigo}/nota")
+async def guardar_nota(
+    request: Request, codigo: str, s: Session = Depends(dependencia_sesion)
+) -> RedirectResponse:
+    """La nota que una persona le pone a un criterio manual."""
+    f = await request.form()
+    criterio = str(f.get("criterio") or "").strip()
+    crudo = str(f.get("nota") or "").strip().replace(",", ".")
+    if criterio and crudo:
+        try:
+            services.poner_nota(
+                s, codigo, criterio, float(crudo), str(f.get("comentario") or "")
+            )
+            s.commit()
+        except ValueError:
+            pass
+    return RedirectResponse(
+        f"/analisis/{codigo.strip().upper()}#matriz", status_code=303
+    )
+
+
+@router.post("/{codigo}/decidir")
+async def registrar_decision(
+    request: Request, codigo: str, s: Session = Depends(dependencia_sesion)
+) -> RedirectResponse:
+    """El score sugiere; aquí decide la persona, y queda el motivo."""
+    f = await request.form()
+    try:
+        services.decidir(
+            s,
+            codigo,
+            str(f.get("decision") or ""),
+            str(f.get("motivo") or ""),
+        )
+        s.commit()
+        aviso = "decidido=1"
+    except ValueError as exc:
+        aviso = f"error={quote(str(exc))}"
+    return RedirectResponse(
+        f"/analisis/{codigo.strip().upper()}?{aviso}#matriz", status_code=303
+    )

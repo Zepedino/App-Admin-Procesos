@@ -211,6 +211,144 @@
     {% endif %}
   </div>
 
+  {# ── Matriz de decision go/no-go (RF-3.4) ─────────────────────────────── #}
+  <div class="tarjeta" id="matriz">
+    <div class="entre">
+      <h2 class="mb0">¿Conviene postular?</h2>
+      <a class="boton" href="/analisis/matriz/criterios">Ajustar pesos</a>
+    </div>
+
+    {% if request.query_params.get('error') %}
+      <div class="aviso critico mt">{{ request.query_params.get('error') }}</div>
+    {% elif request.query_params.get('decidido') %}
+      <div class="aviso ok mt"><strong>Decisión registrada.</strong></div>
+    {% endif %}
+
+    {% if not matriz %}
+      <div class="aviso atencion mt">
+        No hay matriz configurada. Créala con
+        <code>python -m backend.consola init-db</code>.
+      </div>
+    {% elif not puntaje %}
+      <p class="tenue mt">No se pudo puntuar.</p>
+    {% else %}
+
+      {% set reco = puntaje.recomendacion %}
+      <div class="aviso {{ 'ok' if reco == 'conviene' else ('critico' if reco == 'no_conviene' else 'atencion') }} mt">
+        <div>
+          <strong style="font-size:1.4rem">
+            {% if puntaje.nota_final is not none %}{{ puntaje.nota_final }}{% else %}—{% endif %}
+          </strong>
+          <span>/ 100 ·
+            {% if reco == 'conviene' %}conviene mirarla en serio
+            {% elif reco == 'no_conviene' %}no parece conveniente
+            {% elif reco == 'sin_datos' %}todavía no hay con qué puntuar
+            {% else %}hay que mirarla{% endif %}
+          </span>
+          <div class="pequeno">
+            Esta nota cubre el <strong>{{ puntaje.cobertura }} %</strong> de los pesos.
+            {% if puntaje.cobertura < 70 %}
+              Falta puntuar lo de abajo: con esta cobertura la nota dice poco.
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {% if puntaje.debiles %}
+        <p class="pequeno">
+          <strong>Dónde se cae:</strong>
+          {% for n in puntaje.debiles[:3] %}{{ n.nombre }} ({{ n.nota }}){% if not loop.last %} · {% endif %}{% endfor %}
+        </p>
+      {% endif %}
+
+      <table class="tabla pequeno">
+        <thead>
+          <tr>
+            <th>Criterio</th>
+            <th style="text-align:right">Peso</th>
+            <th style="text-align:right">Nota</th>
+            <th>Por qué</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for n in puntaje.notas %}
+            <tr>
+              <td>
+                {{ n.nombre }}
+                {% if n.origen == 'manual' %}<span class="etiqueta">a mano</span>{% endif %}
+              </td>
+              <td style="text-align:right">{{ n.peso }} %</td>
+              <td style="text-align:right">
+                {% if n.nota is not none %}
+                  <strong>{{ n.nota }}</strong>
+                {% else %}
+                  <span class="tenue">sin dato</span>
+                {% endif %}
+              </td>
+              <td class="tenue">{{ n.explicacion }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {# Puntuar a mano lo que no sale solo #}
+      {% set manuales = criterios | selectattr('automatico', 'equalto', false) | list %}
+      {% if manuales %}
+        <h3 class="mt">Puntuar a mano</h3>
+        <p class="pequeno tenue">
+          Estos no salen solos: su fuente son módulos que todavía no existen.
+          De 0 a 100.
+        </p>
+        {% for c in manuales %}
+          <form method="post" action="/analisis/{{ codigo }}/nota" class="fila-botones mt">
+            <input type="hidden" name="criterio" value="{{ c.codigo }}">
+            <span style="min-width:15rem"><strong>{{ c.nombre }}</strong></span>
+            <input type="number" name="nota" min="0" max="100" step="1"
+                   style="width:5rem"
+                   value="{{ notas_manuales[c.codigo].nota if c.codigo in notas_manuales else '' }}">
+            <input type="text" name="comentario" placeholder="por qué (opcional)"
+                   style="flex:1;min-width:12rem"
+                   value="{{ notas_manuales[c.codigo].comentario if c.codigo in notas_manuales else '' }}">
+            <button class="boton" type="submit">Guardar</button>
+          </form>
+          {% if c.ayuda %}<p class="pequeno tenue">{{ c.ayuda }}</p>{% endif %}
+        {% endfor %}
+      {% endif %}
+
+      {# La decision humana #}
+      <h3 class="mt">La decisión</h3>
+      {% if decision and decision.decidida %}
+        <div class="aviso {{ 'ok' if decision.decision == 'postular' else 'atencion' }}">
+          <div>
+            <strong>{{ 'Se postula' if decision.decision == 'postular' else 'Se descarta' }}.</strong>
+            {{ decision.motivo }}
+            <div class="pequeno">
+              La nota al decidir era
+              {{ decision.nota_al_decidir if decision.nota_al_decidir is not none else '—' }}
+              con {{ decision.cobertura_al_decidir }} % de cobertura.
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+      <p class="pequeno tenue">
+        El score <strong>sugiere</strong>; la decisión es de una persona y queda
+        registrada con su motivo, para poder revisarla después contra lo que
+        pasó de verdad.
+      </p>
+      <form method="post" action="/analisis/{{ codigo }}/decidir" class="fila-botones">
+        <input type="text" name="motivo" placeholder="Por qué (obligatorio)"
+               style="flex:1;min-width:16rem" required>
+        <button class="boton principal" type="submit" name="decision" value="postular">
+          Postular
+        </button>
+        <button class="boton" type="submit" name="decision" value="descartar">
+          Descartar
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
   {# ── Cuadro de ofertas del portal: dato duro, sin IA ──────────────────── #}
   <div class="tarjeta">
     <div class="entre">

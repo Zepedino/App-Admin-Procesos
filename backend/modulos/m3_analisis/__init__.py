@@ -7,7 +7,7 @@ from backend.nucleo.registro import EstadoModulo, Modulo
 
 MODULO = Modulo(
     id="m3_analisis",
-    nombre="Analisis IA y chat",
+    nombre="Analisis IA, comparativa y decision go/no-go",
     descripcion=(
         "Lee las bases cargadas y extrae lo que la API no entrega: monto, visita "
         "a terreno, garantias, plazos y criterios de evaluacion. Cada dato se "
@@ -16,13 +16,16 @@ MODULO = Modulo(
     ),
     fase=2,
     estado=EstadoModulo.PARCIAL,
-    requisitos=("RF-3.1", "RF-3.3", "RF-3.6"),
+    requisitos=("RF-3.1", "RF-3.3", "RF-3.4", "RF-3.6"),
     depende_de=("m2_documentos",),
     router=router,
     notas=(
-        "Falta el scoring go/no-go (RF-3.4): no se puede programar sin los "
-        "criterios reales de Daniela, que es la pregunta abierta 5 del PRD. "
-        "Tambien falta la extraccion de la tabla de multas (RF-3.2)."
+        "El scoring go/no-go (RF-3.4) esta construido con los criterios del PRD "
+        "y pesos editables en pantalla. Los pesos siguen siendo un borrador: "
+        "hay que ajustarlos con Daniela (pregunta abierta 5). Tres criterios "
+        "los pone una persona porque su fuente son modulos que no existen: "
+        "capacidad (M4), margen (M8) y caja (M6). "
+        "Falta la extraccion de la tabla de multas (RF-3.2)."
     ),
 )
 

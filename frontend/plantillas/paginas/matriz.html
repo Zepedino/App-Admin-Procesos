@@ -1,0 +1,133 @@
+{% extends "base/base.html" %}
+
+{% block subtitulo %}
+  <p class="suave">
+    Con qué criterios y con qué peso se puntúa si conviene postular.
+    <strong>Los pesos los pone la empresa, no el sistema.</strong>
+  </p>
+{% endblock %}
+
+{% block contenido %}
+
+  {% if request.query_params.get('guardado') %}
+    <div class="aviso info"><strong>Guardado.</strong> Las notas se recalculan solas.</div>
+  {% endif %}
+
+  {% if not matriz %}
+    <div class="aviso atencion">
+      <strong>No hay ninguna matriz configurada.</strong>
+      Ejecuta <code>python -m backend.consola init-db</code> para crear la
+      matriz inicial con los criterios del PRD.
+    </div>
+  {% else %}
+
+    {% if not pesos_cuadran %}
+      <div class="aviso atencion">
+        <strong>Los pesos suman {{ peso_total }} y no 100.</strong>
+        La nota se calcula igual, repartida sobre lo que sí se pudo puntuar,
+        pero conviene cuadrarlos para que los números se lean como porcentajes.
+      </div>
+    {% endif %}
+
+    <div class="tarjeta">
+      <h2>{{ matriz.nombre }}</h2>
+      <p class="pequeno tenue">{{ matriz.descripcion }}</p>
+
+      <form method="post" action="/analisis/matriz/pesos">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Criterio</th>
+              <th style="width:7rem">Peso %</th>
+              <th>De dónde sale la nota</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in criterios %}
+              <tr>
+                <td>
+                  <strong>{{ c.nombre }}</strong>
+                  {% if c.ayuda %}<div class="pequeno tenue">{{ c.ayuda }}</div>{% endif %}
+                </td>
+                <td>
+                  <input type="number" name="peso_{{ c.codigo }}" value="{{ c.peso }}"
+                         min="0" max="100" step="0.5" style="width:5.5rem">
+                </td>
+                <td class="pequeno">
+                  {% if c.automatico %}
+                    <span class="etiqueta">automático</span>
+                    <span class="tenue">regla «{{ c.regla }}»</span>
+                    {% if c.parametros %}
+                      <div class="tenue">
+                        {% for k, v in c.parametros.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}
+                      </div>
+                    {% endif %}
+                  {% else %}
+                    <span class="etiqueta">lo pone una persona</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+            <tr>
+              <th>Total</th>
+              <th>{{ peso_total }}</th>
+              <th></th>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 class="mt">Umbrales</h3>
+        <p class="pequeno tenue">
+          Dónde empieza «conviene» y dónde «no conviene». Entre los dos, la
+          recomendación es <strong>mirarla</strong>: ni el sistema ni la nota
+          deciden.
+        </p>
+        <div class="fila-botones">
+          <label class="pequeno">
+            Conviene desde
+            <input type="number" name="umbral_conviene" value="{{ matriz.umbral_conviene }}"
+                   min="0" max="100" step="1" style="width:5rem">
+          </label>
+          <label class="pequeno">
+            No conviene bajo
+            <input type="number" name="umbral_descarta" value="{{ matriz.umbral_descarta }}"
+                   min="0" max="100" step="1" style="width:5rem">
+          </label>
+          <button class="boton principal" type="submit">Guardar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Cómo se calcula</h2>
+      <ul class="pequeno">
+        <li>
+          <strong>Un criterio sin dato no vale cero.</strong> Un cero diría
+          «esto está mal», y haría que una licitación buena de la que todavía
+          no se sabe el monto apareciera como mala. Los criterios sin dato se
+          apartan y la nota declara qué porcentaje del peso alcanzó a cubrir.
+        </li>
+        <li>
+          <strong>Las notas automáticas no se guardan</strong>, se recalculan
+          cada vez. Si se congelaran, cambiar un peso o traer un dato nuevo del
+          portal dejaría notas viejas y nuevas conviviendo sin saber cuál es cuál.
+        </li>
+        <li>
+          <strong>El score sugiere; la persona decide</strong> (PRD RF-3.4).
+          La decisión y su motivo quedan registrados, para poder revisarlos
+          después contra el resultado real.
+        </li>
+      </ul>
+
+      <h3>Criterios que todavía los pone una persona</h3>
+      <p class="pequeno tenue">
+        No por falta de código: su fuente son módulos que aún no existen
+        —capacidad en M4, margen en M8, caja en M6—. El sistema pide la nota
+        en vez de inventarla. Cuando el módulo exista, se le asigna una regla
+        y la matriz no cambia de forma.
+      </p>
+    </div>
+
+  {% endif %}
+
+{% endblock %}
