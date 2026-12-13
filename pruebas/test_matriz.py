@@ -222,3 +222,43 @@ def test_la_matriz_inicial_cuadra_en_cien(sesion_prueba):
     ]
     cuadran, total = pesos_cuadran(criterios)
     assert cuadran, f"los pesos de la matriz inicial suman {total}"
+
+
+# --- Como se muestra lo que escribe el modelo -------------------------------
+
+
+def test_el_texto_del_modelo_se_escapa_antes_de_darle_formato():
+    """El texto viene de un LLM que leyo documentos de terceros. Si se
+    insertara como HTML, un PDF con una etiqueta dentro podria inyectar
+    marcado en la pagina."""
+    from backend.plantillas import texto_ia
+
+    salida = str(texto_ia("Ojo: <script>alert(1)</script> y <img src=x onerror=y>"))
+    assert "<script>" not in salida
+    assert "&lt;script&gt;" in salida
+    assert "onerror=y" not in salida or "&lt;img" in salida
+
+
+def test_la_negrita_del_modelo_se_ve_como_negrita():
+    """Gemini responde en Markdown. Hasta ahora los asteriscos salian
+    literales en pantalla, y en una presentacion se nota."""
+    from backend.plantillas import texto_ia
+
+    salida = str(texto_ia("Adjudicada a **Oferente A** por **$452.173.913**"))
+    assert "<strong>Oferente A</strong>" in salida
+    assert "**" not in salida
+
+
+def test_las_vinetas_del_modelo_se_ven_como_lista():
+    from backend.plantillas import texto_ia
+
+    salida = str(texto_ia("Puntajes:\n* Oferente A: 85,20\n* Oferente B: 67,50"))
+    assert salida.count("<li>") == 2
+    assert "<ul>" in salida and "</ul>" in salida
+
+
+def test_un_texto_vacio_no_rompe_la_pantalla():
+    from backend.plantillas import texto_ia
+
+    assert str(texto_ia(None)) == ""
+    assert str(texto_ia("")) == ""

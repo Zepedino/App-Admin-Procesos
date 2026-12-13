@@ -103,13 +103,13 @@
       {% if analisis.objeto %}
         <p class="mt"><strong>{{ analisis.objeto }}</strong></p>
       {% endif %}
-      <p class="mt">{{ analisis.resumen }}</p>
+      <div class="mt">{{ analisis.resumen|texto_ia }}</div>
       <div class="cols-2 rejilla mt">
         {% if analisis.puntos_atencion %}
           <div>
             <h3>Puntos de atención</h3>
             <ul class="pequeno">
-              {% for p in analisis.puntos_atencion %}<li>{{ p }}</li>{% endfor %}
+              {% for p in analisis.puntos_atencion %}<li>{{ p|texto_ia }}</li>{% endfor %}
             </ul>
           </div>
         {% endif %}
@@ -117,7 +117,7 @@
           <div>
             <h3>A favor</h3>
             <ul class="pequeno">
-              {% for p in analisis.a_favor %}<li>{{ p }}</li>{% endfor %}
+              {% for p in analisis.a_favor %}<li>{{ p|texto_ia }}</li>{% endfor %}
             </ul>
           </div>
         {% endif %}
@@ -605,7 +605,7 @@
           <div class="turno">
             <div class="pregunta">{{ m.pregunta }}</div>
             {% if m.ok %}
-              <div class="respuesta">{{ m.respuesta }}</div>
+              <div class="respuesta">{{ m.respuesta|texto_ia }}</div>
               <div class="meta-turno">
                 <span class="marca-ia">IA</span>
                 {{ m.modelo }} · {{ m.documentos_usados }} documento(s) ·

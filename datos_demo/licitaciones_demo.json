@@ -1,5 +1,5 @@
 {
- "generado_en": "2026-12-13T00:54:54.691853+00:00",
+ "generado_en": "2026-12-13T17:48:58.319168+00:00",
  "nota": "Datos reales de Mercado Publico capturados para demostracion. Informacion publica de compras del Estado. No contiene secretos.",
  "organismos": [
   {
@@ -607,6 +607,137 @@
        "UnidadMedida": "Unidad",
        "Cantidad": 1.0,
        "Adjudicacion": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "codigo": "48-53-LR26",
+   "organismo_codigo_mp": "6965",
+   "puntaje_perfil": 0.55,
+   "coincidencias": {
+    "perfil": "ITO, FTO y supervision de obras (borrador)",
+    "puntaje": 0.55,
+    "palabras": [
+     "fiscalizacion tecnica de obras",
+     "fiscalizacion tecnica",
+     "FTO"
+    ],
+    "excluidas": [],
+    "categorias": [],
+    "region_coincide": null,
+    "tipo_coincide": null,
+    "explicacion": "palabras: fiscalizacion tecnica de obras, fiscalizacion tecnica, FTO"
+   },
+   "json_crudo": {
+    "CodigoExterno": "48-53-LR26",
+    "Nombre": "Servicio de Fiscalización Técnica de Obras Agrupación N°268",
+    "CodigoEstado": 8,
+    "Descripcion": "SERVIU Metropolitano llama a Licitación Pública para contratar “Servicio de fiscalización técnica de Obras Agrupación N°268”, con el propósito de contratar, a la fiscalización técnica de Obras, en adelante “FTO”, regulado por el D.S. N°49, (V. y U.), del año 2011, y sus modificaciones, que se rigen por la Resolución Exenta Nº 490/2023 y la Resolución N° 9866/2017 y sus modificaciones, para toda la Región Metropolitana.",
+    "FechaCierre": null,
+    "Estado": "Adjudicada",
+    "Comprador": {
+     "CodigoOrganismo": "6965",
+     "NombreOrganismo": "SERVICIO DE VIVIENDA Y URBANIZACION AREA METROPOLITANA",
+     "RutUnidad": "61.812.000-7",
+     "CodigoUnidad": "1047",
+     "NombreUnidad": "SERVIU Metropolitano",
+     "DireccionUnidad": "",
+     "ComunaUnidad": "",
+     "RegionUnidad": "Región Metropolitana de Santiago",
+     "RutUsuario": "",
+     "CodigoUsuario": "1792243",
+     "NombreUsuario": "",
+     "CargoUsuario": ""
+    },
+    "DiasCierreLicitacion": "0",
+    "Informada": 0,
+    "CodigoTipo": 1,
+    "Tipo": "LR",
+    "TipoConvocatoria": "1",
+    "Moneda": "CLF",
+    "Etapas": 1,
+    "EstadoEtapas": "1",
+    "TomaRazon": "0",
+    "EstadoPublicidadOfertas": 1,
+    "JustificacionPublicidad": "",
+    "Contrato": "0",
+    "Obras": "0",
+    "CantidadReclamos": 55,
+    "Fechas": {
+     "FechaCreacion": "2026-10-08T00:00:00",
+     "FechaCierre": "2026-11-19T15:00:00",
+     "FechaInicio": "2026-10-16T15:40:00",
+     "FechaFinal": "2026-10-29T12:00:00",
+     "FechaPubRespuestas": "2026-11-05T17:00:00",
+     "FechaActoAperturaTecnica": "2026-11-19T15:01:00",
+     "FechaActoAperturaEconomica": "2026-11-19T15:01:00",
+     "FechaPublicacion": "2026-10-16T14:47:15.14",
+     "FechaAdjudicacion": "2026-12-11T12:32:45.827",
+     "FechaEstimadaAdjudicacion": "2026-12-28T17:00:00",
+     "FechaSoporteFisico": "2026-11-19T00:00:00",
+     "FechaTiempoEvaluacion": "1900-01-16T00:00:00",
+     "FechaEstimadaFirma": "2027-01-27T00:00:00",
+     "FechasUsuario": null,
+     "FechaVisitaTerreno": null,
+     "FechaEntregaAntecedentes": null
+    },
+    "UnidadTiempoEvaluacion": 2,
+    "DireccionVisita": "",
+    "DireccionEntrega": "",
+    "Estimacion": 1,
+    "FuenteFinanciamiento": "33.01.133.001",
+    "VisibilidadMonto": 1,
+    "MontoEstimado": 11190.0,
+    "Tiempo": "42",
+    "UnidadTiempo": "2",
+    "Modalidad": 1,
+    "TipoPago": "4",
+    "NombreResponsablePago": "",
+    "EmailResponsablePago": "",
+    "NombreResponsableContrato": "",
+    "EmailResponsableContrato": "",
+    "FonoResponsableContrato": "",
+    "ProhibicionContratacion": "8. Duración del Contrato y Subcontratación",
+    "SubContratacion": "1",
+    "UnidadTiempoDuracionContrato": 4,
+    "TiempoDuracionContrato": "42",
+    "TipoDuracionContrato": " ",
+    "JustificacionMontoEstimado": "ver punto 8 Duración del Contrato y Subcontratación, de las bases",
+    "ObservacionContract": null,
+    "ExtensionPlazo": 0,
+    "EsBaseTipo": 0,
+    "UnidadTiempoContratoLicitacion": "2",
+    "ValorTiempoRenovacion": "0",
+    "PeriodoTiempoRenovacion": " ",
+    "EsRenovable": 0,
+    "CodigoBIP": null,
+    "Adjudicacion": {
+     "Tipo": 2,
+     "Fecha": "2026-12-10T00:00:00",
+     "Numero": "5031",
+     "NumeroOferentes": 6,
+     "UrlActa": "http://www.mercadopublico.cl/Procurement/Modules/RFB/StepsProcessAward/PreviewAwardAct.aspx?qs=paPErchWY8YGAhKb6c66Xnj7i7j51XsGKw6n2/1YoQM="
+    },
+    "Items": {
+     "Cantidad": 1,
+     "Listado": [
+      {
+       "Correlativo": 1,
+       "CodigoProducto": 81141805,
+       "CodigoCategoria": "81141800",
+       "Categoria": "Servicios basados en ingeniería, ciencias sociales y tecnología de la información / Metodologías y tecnologías para mejorar la producción y la fabricación / Administración de edificios e instalaciones",
+       "NombreProducto": "Inspección de edificios",
+       "Descripcion": "Servicio de Fiscalización Técnica de Obras CNT-MP para 600 beneficiarios, DS 49 y sus modificaciones, Res. Ex N° 490/2023 para la comuna de PADRE HURTADO de la Región Metropolitana.",
+       "UnidadMedida": "Global",
+       "Cantidad": 1.0,
+       "Adjudicacion": {
+        "RutProveedor": "[RUT omitido]",
+        "NombreProveedor": "DE LA RIVERA ASESORIAS, DESARROLLO Y CONSTRUCCIÓN LIMITADA",
+        "Cantidad": 1.0,
+        "MontoUnitario": 6000.0
+       }
       }
      ]
     }
@@ -3411,6 +3542,137 @@
        "UnidadMedida": "Unidad",
        "Cantidad": 1.0,
        "Adjudicacion": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "codigo": "48-54-LP26",
+   "organismo_codigo_mp": "6965",
+   "puntaje_perfil": 0.55,
+   "coincidencias": {
+    "perfil": "ITO, FTO y supervision de obras (borrador)",
+    "puntaje": 0.55,
+    "palabras": [
+     "fiscalizacion tecnica de obras",
+     "fiscalizacion tecnica",
+     "FTO"
+    ],
+    "excluidas": [],
+    "categorias": [],
+    "region_coincide": null,
+    "tipo_coincide": null,
+    "explicacion": "palabras: fiscalizacion tecnica de obras, fiscalizacion tecnica, FTO"
+   },
+   "json_crudo": {
+    "CodigoExterno": "48-54-LP26",
+    "Nombre": "Servicio fiscalización técnica Obra Agrupacion269",
+    "CodigoEstado": 8,
+    "Descripcion": "con el propósito de contratar, a la fiscalización técnica de Obras, en adelante “FTO”, regulado por el D.S. N°49, V. y U., del año 2011, y sus modificaciones, que se rigen por la Resolución Exenta Nro 4902023 y la Resolución Nro 98662017 y sus modificaciones, para toda la Región Metropolitana",
+    "FechaCierre": null,
+    "Estado": "Adjudicada",
+    "Comprador": {
+     "CodigoOrganismo": "6965",
+     "NombreOrganismo": "SERVICIO DE VIVIENDA Y URBANIZACION AREA METROPOLITANA",
+     "RutUnidad": "61.812.000-7",
+     "CodigoUnidad": "1047",
+     "NombreUnidad": "SERVIU Metropolitano",
+     "DireccionUnidad": "Serrano 45",
+     "ComunaUnidad": "Santiago",
+     "RegionUnidad": "Región Metropolitana de Santiago",
+     "RutUsuario": "",
+     "CodigoUsuario": "1850657",
+     "NombreUsuario": "",
+     "CargoUsuario": ""
+    },
+    "DiasCierreLicitacion": "0",
+    "Informada": 0,
+    "CodigoTipo": 1,
+    "Tipo": "LP",
+    "TipoConvocatoria": "1",
+    "Moneda": "CLF",
+    "Etapas": 1,
+    "EstadoEtapas": "1",
+    "TomaRazon": "0",
+    "EstadoPublicidadOfertas": 1,
+    "JustificacionPublicidad": "",
+    "Contrato": "0",
+    "Obras": "0",
+    "CantidadReclamos": 55,
+    "Fechas": {
+     "FechaCreacion": "2026-10-09T14:28:39.763",
+     "FechaCierre": "2026-11-04T15:00:00",
+     "FechaInicio": "2026-10-16T15:40:00",
+     "FechaFinal": "2026-10-21T12:00:00",
+     "FechaPubRespuestas": "2026-10-27T17:00:00",
+     "FechaActoAperturaTecnica": "2026-11-04T15:01:00",
+     "FechaActoAperturaEconomica": "2026-11-04T15:01:00",
+     "FechaPublicacion": "2026-10-16T14:45:53.19",
+     "FechaAdjudicacion": "2026-12-11T12:05:39.733",
+     "FechaEstimadaAdjudicacion": "2026-12-14T17:00:00",
+     "FechaSoporteFisico": null,
+     "FechaTiempoEvaluacion": null,
+     "FechaEstimadaFirma": null,
+     "FechasUsuario": null,
+     "FechaVisitaTerreno": null,
+     "FechaEntregaAntecedentes": null
+    },
+    "UnidadTiempoEvaluacion": 1,
+    "DireccionVisita": "",
+    "DireccionEntrega": "",
+    "Estimacion": 1,
+    "FuenteFinanciamiento": "33.01.133.001",
+    "VisibilidadMonto": 1,
+    "MontoEstimado": 4664.0,
+    "Tiempo": "42",
+    "UnidadTiempo": "1",
+    "Modalidad": 1,
+    "TipoPago": "4",
+    "NombreResponsablePago": "",
+    "EmailResponsablePago": "",
+    "NombreResponsableContrato": "",
+    "EmailResponsableContrato": "",
+    "FonoResponsableContrato": "",
+    "ProhibicionContratacion": "",
+    "SubContratacion": "1",
+    "UnidadTiempoDuracionContrato": 1,
+    "TiempoDuracionContrato": "42",
+    "TipoDuracionContrato": " ",
+    "JustificacionMontoEstimado": "ver punto 8. Duración del Contrato y Subcontratación",
+    "ObservacionContract": null,
+    "ExtensionPlazo": 0,
+    "EsBaseTipo": 0,
+    "UnidadTiempoContratoLicitacion": "2",
+    "ValorTiempoRenovacion": "0",
+    "PeriodoTiempoRenovacion": " ",
+    "EsRenovable": 0,
+    "CodigoBIP": null,
+    "Adjudicacion": {
+     "Tipo": 2,
+     "Fecha": "2026-12-10T00:00:00",
+     "Numero": "5034",
+     "NumeroOferentes": 6,
+     "UrlActa": "http://www.mercadopublico.cl/Procurement/Modules/RFB/StepsProcessAward/PreviewAwardAct.aspx?qs=4v39eNuQT3IENHt7s67OmTC2a+hDzDTt0FhZtkIcbPI="
+    },
+    "Items": {
+     "Cantidad": 1,
+     "Listado": [
+      {
+       "Correlativo": 1,
+       "CodigoProducto": 81141805,
+       "CodigoCategoria": "81141800",
+       "Categoria": "Servicios basados en ingeniería, ciencias sociales y tecnología de la información / Metodologías y tecnologías para mejorar la producción y la fabricación / Administración de edificios e instalaciones",
+       "NombreProducto": "Inspección de edificios",
+       "Descripcion": "Fiscalización Técnica de Obras CNT para 298 beneficiarios, DS 49 y sus modificaciones, Res. Ex N° 490/2023 para la comuna de MACUL de la Región Metropolitana",
+       "UnidadMedida": "Unidad",
+       "Cantidad": 1.0,
+       "Adjudicacion": {
+        "RutProveedor": "[RUT omitido]",
+        "NombreProveedor": "INSPECCIÓN TECNICA Y PROYECTOS LIMITADA",
+        "Cantidad": 1.0,
+        "MontoUnitario": 2759.48
+       }
       }
      ]
     }
@@ -15520,61 +15782,6 @@
     {
      "licitacion_codigo": "638-21-LR26",
      "pregunta": "De que se trata esta licitacion, en dos frases?",
-     "respuesta": null,
-     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
-     "modelo": null,
-     "prompt_version": null,
-     "documentos_usados": 0,
-     "tokens_entrada": null,
-     "tokens_salida": null
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Quien se la adjudico y por que monto?",
-     "respuesta": null,
-     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
-     "modelo": null,
-     "prompt_version": null,
-     "documentos_usados": 0,
-     "tokens_entrada": null,
-     "tokens_salida": null
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Cuantos oferentes se presentaron y que puntaje obtuvo cada uno?",
-     "respuesta": null,
-     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
-     "modelo": null,
-     "prompt_version": null,
-     "documentos_usados": 0,
-     "tokens_entrada": null,
-     "tokens_salida": null
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Cual es el plazo de ejecucion del contrato?",
-     "respuesta": null,
-     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
-     "modelo": null,
-     "prompt_version": null,
-     "documentos_usados": 0,
-     "tokens_entrada": null,
-     "tokens_salida": null
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Cuanto paga el SERVIU por dia de atraso?",
-     "respuesta": null,
-     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
-     "modelo": null,
-     "prompt_version": null,
-     "documentos_usados": 0,
-     "tokens_entrada": null,
-     "tokens_salida": null
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "De que se trata esta licitacion, en dos frases?",
      "respuesta": "Esta licitación se trata de la «ASESORÍA DE FISCALIZACIÓN TÉCNICA DE OBRAS, PROYECTO CONSTRUCCIÓN MACROURBANIZACIÓN PUH, PUNTA ARENAS» (CÓDIGO BIP N°: [RUT omitido], ID: 638-21-LR26) para el SERVIU Región de Magallanes y de la Antártica Chilena.\n\n«(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1)»",
      "error": null,
      "modelo": "gemini-3.5-flash-lite",
@@ -15670,6 +15877,50 @@
      "documentos_usados": 5,
      "tokens_entrada": 12938,
      "tokens_salida": 199
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "¿De qué se trata esta licitación, en dos frases?",
+     "respuesta": "Esta licitación se trata de la «ASESORÍA DE FISCALIZACIÓN TÉCNICA DE OBRAS, PROYECTO CONSTRUCCIÓN MACROURBANIZACIÓN PUH, PUNTA ARENAS», correspondiente al Código BIP N° [RUT omitido] e ID: 638-21-LR26 (2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1). \n\nEl objetivo es contratar los servicios externos de asesoría técnica para la fiscalización, inspección y autocontrol de dicha obra de construcción en la Región de Magallanes y de la Antártica Chilena (ACTA_DE_ADJUDICACIÓN_LP_11-2026.pdf, p. 1 y 2).",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12935,
+     "tokens_salida": 181
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "¿Cuánto es la garantía de fiel cumplimiento y qué vigencia tiene?",
+     "respuesta": "Con base en los documentos entregados, la información sobre la garantía de fiel cumplimiento es la siguiente:\n\n* **Monto:** Cubre el mínimo del 5% del precio del contrato, correspondiente a la cantidad de **549,38 Unidades de Fomento**, entregada mediante el Certificado de Fianza web N° W9199-024922 de fecha 13 de noviembre de 2026, emitida por la entidad financiera INGE S.A.G.R. (RUT [RUT omitido]) «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)».\n* **Vigencia:** No se especifica un plazo en días o fecha de término exacta, pero el contrato establece que la garantía deberá mantenerse vigente hasta el cumplimiento íntegro, fiel y oportuno de las obligaciones que manan de él y la total aprobación de los productos contratados «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)».",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12936,
+     "tokens_salida": 240
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "¿La visita a terreno es obligatoria?",
+     "respuesta": "No encuentro eso en los documentos cargados.",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12931,
+     "tokens_salida": 9
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "¿Cuál es el plazo para entregar el informe final?",
+     "respuesta": "No encuentro eso en los documentos cargados.",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12933,
+     "tokens_salida": 9
     }
    ],
    "evaluaciones": [

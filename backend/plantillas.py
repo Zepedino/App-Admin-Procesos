@@ -7,10 +7,12 @@ se guarda en UTC y en numeros crudos.
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 
 from backend.nucleo.config import obtener_config
 
@@ -96,6 +98,52 @@ def lista(valores) -> str:
     return ", ".join(str(v) for v in (valores or [])) or "—"
 
 
+#: Negrita de Markdown: **asi**. El modelo responde en Markdown y hasta ahora
+#: los asteriscos salian literales en pantalla.
+_NEGRITA = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
+
+
+def texto_ia(valor: str | None) -> Markup:
+    """Muestra una respuesta del modelo con su formato mínimo.
+
+    SE ESCAPA PRIMERO, SIEMPRE. El texto viene de un LLM que a su vez leyó
+    documentos de terceros: si se insertara como HTML, un PDF con una etiqueta
+    dentro podría inyectar marcado en la página. Primero se escapa todo y solo
+    después se reconstruyen negrita, viñetas y saltos de línea.
+
+    No se usa una librería de Markdown a propósito: haría falta sanear la
+    salida igual, y aquí solo se necesitan tres cosas.
+    """
+    if not valor:
+        return Markup("")
+
+    # str() a proposito: Markup auto-escapa lo que se le concatena, asi que
+    # tambien escapaba las etiquetas que ponemos nosotros. Se trabaja en
+    # texto plano ya escapado y se marca como seguro una sola vez, al final.
+    seguro = str(escape(valor))
+    seguro = _NEGRITA.sub(r"<strong>\1</strong>", seguro)
+
+    lineas: list[str] = []
+    en_lista = False
+    for cruda in seguro.split("\n"):
+        linea = cruda.strip()
+        es_item = linea.startswith(("* ", "- ", "• "))
+        if es_item and not en_lista:
+            lineas.append("<ul>")
+            en_lista = True
+        elif not es_item and en_lista:
+            lineas.append("</ul>")
+            en_lista = False
+        if es_item:
+            lineas.append(f"<li>{linea[2:].strip()}</li>")
+        elif linea:
+            lineas.append(f"<p>{linea}</p>")
+    if en_lista:
+        lineas.append("</ul>")
+
+    return Markup("".join(lineas))
+
+
 def registrar_filtros() -> None:
     """Registra los filtros en el entorno Jinja. Lo llama la fabrica de la app."""
     entorno = plantillas.env
@@ -106,3 +154,4 @@ def registrar_filtros() -> None:
     entorno.filters["urgencia_cierre"] = urgencia_cierre
     entorno.filters["porcentaje"] = porcentaje
     entorno.filters["lista"] = lista
+    entorno.filters["texto_ia"] = texto_ia
