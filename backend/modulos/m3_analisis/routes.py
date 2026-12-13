@@ -98,6 +98,7 @@ def ficha(
         "discrepancias": services.discrepancias_de_monto(
             services.cuadro_de(s, codigo), services.ofertas_de(s, codigo)
         ),
+        "comparacion": services.comparacion_de(s, codigo),
         "titulo": f"Análisis · {ctx['codigo']}",
     })
     return plantillas.TemplateResponse(request, "paginas/analisis.html", ctx)
@@ -168,6 +169,29 @@ def lanzar_evaluacion(codigo: str, tareas: BackgroundTasks) -> RedirectResponse:
     return RedirectResponse(
         f"/analisis/{codigo.strip().upper()}?evaluando=1", status_code=303
     )
+
+
+@router.post("/{codigo}/perfiles")
+def lanzar_perfiles(codigo: str, tareas: BackgroundTasks) -> RedirectResponse:
+    """Con que se presento cada oferente: experiencia, equipo, metodologia.
+
+    Va aparte de la evaluacion porque responde otra pregunta. El puntaje
+    sirve para entender la derrota; el perfil sirve para preparar la
+    siguiente propuesta en el mismo organismo.
+    """
+    tareas.add_task(_perfiles_en_segundo_plano, codigo.strip().upper())
+    return RedirectResponse(
+        f"/analisis/{codigo.strip().upper()}?perfilando=1", status_code=303
+    )
+
+
+def _perfiles_en_segundo_plano(codigo: str) -> None:
+    try:
+        with sesion() as s:
+            services.extraer_perfiles(s, codigo)
+            s.commit()
+    except Exception:
+        log.exception("los perfiles fallaron", extra={"codigo": codigo})
 
 
 def _evaluacion_en_segundo_plano(codigo: str) -> None:

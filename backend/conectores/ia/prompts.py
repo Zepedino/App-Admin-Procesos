@@ -219,3 +219,70 @@ TEXTO:
 
 
 _TAREAS["evaluacion"] = (PROMPT_EVALUACION, VERSION_EVALUACION)
+
+
+# --- Perfil competitivo de cada oferente -----------------------------------
+#
+# El puntaje dice CUANTO saco cada uno. Esto dice POR QUE: con que experiencia,
+# con que equipo y con que propuesta se presento. Es otra pregunta y otra
+# llamada al modelo: "quien gano" sirve despues, "con que se gana aqui" sirve
+# antes de postular.
+#
+# NO SE PIDEN NOMBRES DE PERSONAS. El acta suele traer el equipo completo de
+# cada competidor con nombre, titulo y a veces RUT. Eso es personal de terceros
+# y la regla dura del PRD lo deja fuera: interesa CUANTOS y de QUE especialidad,
+# no quienes.
+
+VERSION_PERFILES = "perfiles-v1"
+
+PROMPT_PERFILES = """{reglas}
+
+TAREA: describe CON QUE SE PRESENTO cada oferente a esta licitacion.
+
+No es el puntaje (eso ya se extrajo aparte). Es el perfil competitivo: que
+experiencia acredito, que equipo propuso, que metodologia ofrecio y en que
+estuvo fuerte o debil segun el acta. Sirve para saber con que hay que
+presentarse en la proxima del mismo organismo.
+
+NO INCLUYAS NOMBRES DE PERSONAS NI RUT. Del equipo interesa cuantos
+profesionales y de que especialidad, nunca quienes son. Si el acta nombra al
+equipo, cuentalos y describe sus roles.
+
+Devuelve EXACTAMENTE este JSON:
+
+{{
+  "oferentes": [
+    {{"nombre": "razon social o 'Oferente 1' si solo hay persona natural",
+      "anos_experiencia": 12,
+      "contratos_similares": 4,
+      "equipo": [
+        {{"especialidad": "Ingeniero civil", "cantidad": 1,
+          "dedicacion": "jornada completa"}}
+      ],
+      "metodologia": "en dos frases, lo que propuso",
+      "fortalezas": ["..."],
+      "debilidades": ["lo que el acta le objeta o donde pierde puntos"],
+      "fuente": {{"documento": "...", "pagina": 5, "fragmento": "..."}}}}
+  ],
+  "que_pesa_en_este_organismo": "una frase: que es lo que de verdad define la
+    adjudicacion aqui, segun lo que muestra el acta",
+  "observaciones": "...o null"
+}}
+
+PRECISIONES:
+- "anos_experiencia" y "contratos_similares": numeros, o null si el acta no
+  los dice. NO los estimes.
+- Usa el MISMO "nombre" que aparece en el acta, sin el RUT, para poder cruzar
+  con los puntajes ya extraidos.
+- Si el acta no describe la propuesta de un oferente, deja los campos en null
+  y dilo en "debilidades" como "el acta no describe su propuesta". No
+  inventes un perfil.
+- Si no hay acta entre los documentos, devuelve "oferentes": [] y explicalo
+  en "observaciones".
+
+TEXTO:
+{texto}
+"""
+
+
+_TAREAS["perfiles"] = (PROMPT_PERFILES, VERSION_PERFILES)

@@ -405,3 +405,9 @@ details > summary::-webkit-details-marker { display: none; }
   flex-wrap: wrap;
   align-items: center;
 }
+
+/* Lo que suma y lo que resta en la comparacion entre oferentes. Se marca con
+   signo ademas de color: el color solo no se lee en impresion ni con
+   daltonismo, y estas lineas se proyectan. */
+.positivo { color: var(--ok); font-weight: 650; }
+.negativo { color: var(--critico); font-weight: 650; }

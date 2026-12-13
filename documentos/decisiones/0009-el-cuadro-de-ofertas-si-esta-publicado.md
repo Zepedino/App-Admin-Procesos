@@ -73,6 +73,15 @@ portal.
 
 ## Lo que queda abierto, y no es decisión técnica
 
+> **CORREGIDO.** Lo que decía esta sección era falso: el cuadro de ofertas
+> **no** enlaza los anexos de cada oferente. Se verificó guardando el HTML de
+> la fila. Ver [0010](0010-el-portal-no-publica-los-archivos-de-los-oferentes.md),
+> que la reemplaza. El texto original se deja abajo porque el error es parte
+> de lo aprendido: se afirmó sin abrir la fila.
+
+<details><summary>Lo que decía (incorrecto)</summary>
+
+
 El cuadro de ofertas enlaza también los **anexos que subió cada oferente**, y
 se descargan por el mismo botón de fila, sin captcha. Entre ellos está el
 **plan de trabajo y metodología** del competidor y los **formularios de cada
@@ -92,3 +101,5 @@ resuelven programando:
 Leer el acta de evaluación —que ya se hace— da los **puntajes** sin necesidad
 de guardar el expediente de nadie. Esa es la línea que se mantiene mientras no
 haya una decisión explícita en contra.
+
+</details>

@@ -31,13 +31,14 @@ su propia sección, con el detalle y las cifras.
 | 4 | **Ficha del portal** | Trae lo que la API no entrega: reclamos de pago, plazos, etapas |
 | 5 | **Análisis con IA** | Saca monto, visita obligatoria y garantías de las bases, con su cita |
 | 6 | **Por qué ganó quien ganó** | Lee el acta y el cuadro de ofertas: puntajes criterio a criterio |
-| 7 | **Matriz de decisión** | La empresa pone los pesos, el sistema puntúa y recomienda |
-| 8 | **Ranking por tramos** | Ordena las licitaciones comparándolas dentro de su tramo de monto |
-| 9 | **Equipo y capacidad** | Quién está libre y cuánta caja hay, para saber si se puede tomar |
-| 10 | **Chat sobre una licitación** | Preguntar en lenguaje normal; responde solo con las bases, citando |
-| 11 | **Procesos documentados** | Cada flujo tiene su procedimiento escrito, publicado en la app |
-| 12 | **Protecciones** | Cuota, ritmo, secretos, datos personales, auditoría |
-| 13 | **Base de datos** | El modelo único que permite que nada se digite dos veces |
+| 7 | **Con qué se presentó cada oferente** | Equipo, metodología y dónde se abrió la distancia; si el precio podía darlo vuelta |
+| 8 | **Matriz de decisión** | La empresa pone los pesos, el sistema puntúa y recomienda |
+| 9 | **Ranking por tramos** | Ordena las licitaciones comparándolas dentro de su tramo de monto |
+| 10 | **Equipo y capacidad** | Quién está libre y cuánta caja hay, para saber si se puede tomar |
+| 11 | **Chat sobre una licitación** | Preguntar en lenguaje normal; responde solo con las bases, citando |
+| 12 | **Procesos documentados** | Cada flujo tiene su procedimiento escrito, publicado en la app |
+| 13 | **Protecciones** | Cuota, ritmo, secretos, datos personales, auditoría |
+| 14 | **Base de datos** | El modelo único que permite que nada se digite dos veces |
 
 ---
 
@@ -55,8 +56,8 @@ Todas medidas contra la API real, el portal real y documentos reales.
 | **100 %** sin fecha de visita a terreno | 136 de 136. La API tiene el campo, pero llega vacío siempre. Si la visita es obligatoria y no se va, la oferta queda fuera |
 | **3 segundos** entre llamadas | Medido: con menos, el 85 % de las llamadas fallaba y reintentaba |
 | **0,19 segundos** para rankear 136 | El ranking completo, recalculado desde cero |
-| **27 tablas, 377 campos** | El modelo de datos |
-| **233 pruebas automáticas** | Incluidas las que impiden romper la arquitectura |
+| **27 tablas, 379 campos** | El modelo de datos |
+| **250 pruebas automáticas** | Incluidas las que impiden romper la arquitectura |
 
 ---
 
@@ -71,14 +72,24 @@ Sugerencia de recorrido, que es el mismo que hace una licitación en el sistema:
 5. **Matriz y ranking** — qué mirar primero y por qué
 6. **Equipo y caja** — si hay con quién tomarla
 7. **Competencia** — por qué se perdió una licitación, con los puntajes
-8. **Qué falta** — y la distinción entre lo que espera una decisión y lo que no
+8. **Con qué se presentó cada uno** — y por qué bajar el precio no servía
+9. **Chat** — preguntarle a la licitación, con la cita al lado
+10. **Qué falta** — y la distinción entre lo que espera una decisión y lo que no
 
-Dos diapositivas que vale la pena no saltarse, porque son las que distinguen
+Las capturas vienen en dos carpetas: `presentacion/` sigue este recorrido, y
+`desarrollo/` tiene las pantallas internas —módulos, jobs, cuota, auditoría,
+revisión semanal— que **no van a esta presentación**. Son para quien construye
+o mantiene el sistema; en una demostración solo invitan a preguntar por lo que
+todavía no está.
+
+Tres diapositivas que vale la pena no saltarse, porque son las que distinguen
 esto de una demo bonita:
 
-- **«Un criterio sin dato no vale cero»** (sección 7). Es lo que hace que la
+- **«Un criterio sin dato no vale cero»** (sección 8). Es lo que hace que la
   nota sea honesta en vez de parecer completa.
-- **«No encuentro eso en los documentos cargados»** (sección 10). Un chat que
+- **«Bajar el precio no habría bastado»** (sección 7). Convierte una derrota
+  en una instrucción concreta para la próxima propuesta.
+- **«No encuentro eso en los documentos cargados»** (sección 11). Un chat que
   rellena huecos con lo que suele pasar es peor que no tener chat.
 
 ---
@@ -337,7 +348,68 @@ guardar.
 
 ---
 
-## 7. ¿Conviene postular? La matriz de decisión
+## 7. Con qué se presentó cada oferente
+
+El puntaje dice **cuánto** sacó cada uno. Esto dice **con qué**: qué equipo
+propuso, qué metodología ofreció y dónde el acta le objeta algo. Es lo que
+sirve para preparar la propuesta siguiente en el mismo organismo.
+
+Primero, una precisión que fija el alcance: **el portal no publica los archivos
+que subió cada oferente.** En el cuadro de ofertas aparecen los nombres de las
+categorías que presentó —«Anexos Técnicos», «Anexos Económico»— como texto
+plano, sin enlace y sin icono de descarga. Se verificó guardando el HTML de la
+fila. Lo público es lo que el comprador cuenta de cada propuesta en el acta de
+evaluación, y de ahí sale todo esto.
+
+### Dónde se abrió la distancia
+
+El sistema compara criterio por criterio y deja a la vista solo los que
+explican el resultado. Caso real, `638-21-LR26`:
+
+| Criterio | Peso | Adjudicado | El otro | Diferencia |
+|---|---|---|---|---|
+| Experiencia profesional | 30 % | 26,25 | 13,50 | **+12,75** |
+| Metodología y plan de trabajo | 20 % | 15,00 | 10,00 | **+5,00** |
+
+Los criterios empatados no aparecen: no explican nada de la derrota.
+
+### La conclusión que cambia la estrategia
+
+> Ganó por 17,70 puntos. Donde más distancia sacó: experiencia profesional
+> (+12,75). El otro ofertaba $2.173.913 menos y perdió igual. **Bajar el precio
+> no habría bastado:** quedaban 0,00 puntos por ganar ahí y la brecha era de
+> 17,70.
+
+Esa última frase es aritmética, no opinión: el precio pesaba 10 % y el que
+perdió ya tenía el máximo. **Ningún precio habría dado vuelta esa licitación.**
+La inversión va en la propuesta técnica.
+
+La cuenta la hace el sistema, no el modelo: el modelo entrega los puntajes del
+acta y la aritmética está en código probado, para que se pueda comprobar con
+una calculadora.
+
+### El perfil de cada uno
+
+Por oferente se muestra el monto, el plazo, el puntaje y, extraído del acta:
+cuántos profesionales propuso y de qué especialidad, su metodología en dos
+frases, y lo que el acta le reconoce o le objeta. Cada ficha cita el documento
+y la página.
+
+En el caso real el acta llega hasta el subcriterio: el adjudicado sacó el
+máximo en tres cargos y **50 puntos en Asesor de Topografía**; al otro le
+faltaban aspectos de las bases técnicas.
+
+### Lo que no se guarda
+
+El acta **nombra al equipo completo** de cada competidor, con título y a veces
+RUT. Del equipo se guardan **cuántos y de qué especialidad, nunca quiénes**:
+son personas de terceros. El prompt pide omitirlos y, porque un prompt es una
+petición y no una garantía, una lista blanca deja pasar solo los campos
+previstos y recorta cualquier RUT antes de guardar.
+
+---
+
+## 8. ¿Conviene postular? La matriz de decisión
 
 La empresa define **con qué criterios y con qué peso** se puntúa una
 licitación. El sistema puntúa solo lo que puede, pide a mano lo que no, y
@@ -414,7 +486,7 @@ falta es la fuente que lo alimente.
 
 ---
 
-## 8. Ranking: cuáles mirar primero, por tramo
+## 9. Ranking: cuáles mirar primero, por tramo
 
 Las licitaciones puntuadas y ordenadas, **agrupadas por tramo de monto**.
 
@@ -449,7 +521,7 @@ para todas —equipo, caja, competencia típica— se lee una vez y no 136.
 
 ---
 
-## 9. Equipo y capacidad: ¿hay con quién tomarla?
+## 10. Equipo y capacidad: ¿hay con quién tomarla?
 
 En este rubro una licitación suele necesitar **una persona**. Así que la
 capacidad no es un cálculo fino de horas: es cuánta gente activa está libre.
@@ -497,7 +569,7 @@ dato» en vez de puntuar cero. No es lo mismo no tener caja que no haberlo dicho
 
 ---
 
-## 10. Chat sobre una licitación
+## 11. Chat sobre una licitación
 
 Se elige una licitación y se le pregunta en lenguaje normal. Responde **solo con
 los documentos cargados** y cita documento y página.
@@ -518,7 +590,7 @@ que no sabe.
 
 ---
 
-## 11. Procesos documentados
+## 12. Procesos documentados
 
 El problema de origen del levantamiento era que los procesos no estaban escritos.
 
@@ -530,7 +602,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 12. Lo que protege al usuario
+## 13. Lo que protege al usuario
 
 | Protección | Cómo funciona |
 |---|---|
@@ -545,7 +617,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 13. La base de datos del sistema
+## 14. La base de datos del sistema
 
 Todo lo anterior se apoya en un único modelo de datos. El modelo lo diseñó
 Carlos Zepeda, como parte de la aplicación conjunta que desarrolla junto a
@@ -554,7 +626,7 @@ sin pisarse y que nada se digite dos veces.
 
 | Qué tiene | Detalle |
 |---|---|
-| **27 tablas, 377 campos** | Licitaciones, organismos, anexos y sus versiones, consultas al portal, análisis, datos extraídos, evaluaciones y ofertas comparadas, cuadro de ofertas del portal, matriz de decisión con sus criterios, notas y decisiones, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
+| **27 tablas, 379 campos** | Licitaciones, organismos, anexos y sus versiones, consultas al portal, análisis, datos extraídos, evaluaciones y ofertas comparadas, cuadro de ofertas del portal, matriz de decisión con sus criterios, notas y decisiones, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
 | Esquema versionado | Cada cambio del modelo queda como migración. Una instalación nueva y una que ya tenía datos terminan con el mismo esquema, sin tocar nada a mano |
 | El mismo código, dos motores | SQLite para trabajar en un computador sin instalar nada; PostgreSQL para producción |
 | Fechas siempre en la misma zona | Las fechas se guardan y se comparan en UTC |
@@ -638,7 +710,7 @@ ahora lo impiden.
 **Operativo:** radar, descarga automática de anexos desde el portal, documentos,
 análisis con IA, comparación de ofertas y competencia, matriz de decisión
 go/no-go, ranking por tramos, equipo y capacidad, chat, procesos documentados.
-**233 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
+**250 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
 
 **Lo que falta, y por qué:**
 

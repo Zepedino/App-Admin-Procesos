@@ -41,8 +41,10 @@
     {% else %}
       <div class="vacio">
         {% if anexo.estado_texto == 'sin_texto' %}
-          Este PDF no tiene texto: está escaneado. Hace falta OCR, que todavía no
-          está conectado.
+          Este PDF está escaneado, así que aquí no hay texto que mostrar.
+          <strong>El análisis y el chat funcionan igual:</strong> el documento
+          se le entrega al modelo como PDF y las respuestas citan la página.
+          Lo único que no se puede es buscar dentro de él desde la app.
         {% elif anexo.estado_texto == 'error' %}
           No se pudo leer: {{ anexo.error_extraccion }}
         {% else %}

@@ -376,3 +376,175 @@ _NO_SON_PESOS = ("uf", "unidad", "utm", "usd", "dólar", "dolar", "euro")
 def esta_en_pesos(texto: str) -> bool:
     bajo = (texto or "").lower()
     return not any(u in bajo for u in _NO_SON_PESOS)
+
+
+# ---------------------------------------------------------------------------
+# Comparacion profunda entre oferentes
+#
+# El puntaje total dice quien gano. Esto dice DONDE se gano y si habia forma
+# de darlo vuelta. Es aritmetica, no criterio: va aqui, sin BD y sin red, para
+# que se pueda probar con numeros a mano.
+# ---------------------------------------------------------------------------
+
+#: Un criterio cuenta como de precio si su nombre lo dice. Se usa para
+#: responder "¿habria alcanzado con ofertar mas barato?", que es la pregunta
+#: que todos hacen despues de perder.
+_PALABRAS_PRECIO = ("precio", "economic", "oferta economica", "monto")
+
+
+def es_criterio_de_precio(nombre: str) -> bool:
+    n = (nombre or "").casefold()
+    return any(p in n for p in _PALABRAS_PRECIO)
+
+
+@dataclass(slots=True)
+class FilaCriterio:
+    """Un criterio, con lo que saco cada oferente y donde se abrio la brecha."""
+
+    codigo: str
+    nombre: str
+    ponderacion: float | None
+    puntajes: dict[str, float]  # nombre del oferente -> puntaje
+    mejor: str = ""
+    brecha: float = 0.0  # ganador menos el mejor de los perdedores
+    de_precio: bool = False
+
+    @property
+    def decisivo(self) -> bool:
+        """Se perdio aqui mas que en ningun otro lado."""
+        return self.brecha > 0
+
+
+@dataclass(slots=True)
+class Comparacion:
+    """La comparacion completa: quien gano, donde, y si se podia dar vuelta."""
+
+    ganador: str = ""
+    rival: str = ""  # el mejor de los que perdieron
+    brecha_total: float = 0.0
+    filas: list[FilaCriterio] = field(default_factory=list)
+    diferencia_monto: int | None = None  # ganador menos rival, en pesos
+    rival_mas_barato: bool = False
+    puntos_de_precio_en_juego: float | None = None
+    el_precio_no_alcanzaba: bool = False
+    veredicto: str = ""
+
+    @property
+    def donde_se_decidio(self) -> list[FilaCriterio]:
+        """Los criterios que explican la brecha, de mayor a menor."""
+        return sorted(
+            (f for f in self.filas if f.decisivo),
+            key=lambda f: f.brecha,
+            reverse=True,
+        )
+
+
+def _puntaje(valor) -> float | None:
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return None
+    return float(valor)
+
+
+def comparar(criterios: list[dict], ofertas: list[dict]) -> Comparacion:
+    """Compara oferentes criterio por criterio.
+
+    `ofertas` trae dicts con nombre, adjudicado, puntaje_total, monto_ofertado
+    y puntajes (codigo de criterio -> puntaje).
+
+    Con menos de dos oferentes no hay comparacion que hacer: se devuelve vacio
+    en vez de inventar un rival. Una licitacion con un solo oferente dice algo
+    (nadie mas se presento), pero no se compara contra nadie.
+    """
+    c = Comparacion()
+    if len(ofertas) < 2:
+        return c
+
+    ganador = next((o for o in ofertas if o.get("adjudicado")), None)
+    if ganador is None:
+        ganador = max(ofertas, key=lambda o: _puntaje(o.get("puntaje_total")) or -1.0)
+    perdedores = [o for o in ofertas if o is not ganador]
+    rival = max(perdedores, key=lambda o: _puntaje(o.get("puntaje_total")) or -1.0)
+
+    c.ganador = str(ganador.get("nombre") or "(sin nombre)")
+    c.rival = str(rival.get("nombre") or "(sin nombre)")
+
+    pg, pr = _puntaje(ganador.get("puntaje_total")), _puntaje(rival.get("puntaje_total"))
+    if pg is not None and pr is not None:
+        c.brecha_total = round(pg - pr, 2)
+
+    mg, mr = ganador.get("monto_ofertado"), rival.get("monto_ofertado")
+    if isinstance(mg, int) and isinstance(mr, int):
+        c.diferencia_monto = mg - mr
+        c.rival_mas_barato = mr < mg
+
+    for cr in criterios or []:
+        codigo = str(cr.get("codigo") or "").strip()
+        if not codigo:
+            continue
+        nombre = str(cr.get("nombre") or codigo)
+        puntajes: dict[str, float] = {}
+        for o in ofertas:
+            v = _puntaje((o.get("puntajes") or {}).get(codigo))
+            if v is not None:
+                puntajes[str(o.get("nombre") or "?")] = v
+        if not puntajes:
+            continue
+
+        fila = FilaCriterio(
+            codigo=codigo,
+            nombre=nombre,
+            ponderacion=_puntaje(cr.get("ponderacion")),
+            puntajes=puntajes,
+            de_precio=es_criterio_de_precio(nombre),
+        )
+        fila.mejor = max(puntajes, key=lambda k: puntajes[k])
+        if c.ganador in puntajes and c.rival in puntajes:
+            fila.brecha = round(puntajes[c.ganador] - puntajes[c.rival], 2)
+        c.filas.append(fila)
+
+    # ¿Habria alcanzado con ofertar mas barato? Solo si los puntos que quedan
+    # por ganar en los criterios de precio cubren la brecha. Casi nunca ocurre,
+    # y es la respuesta que cambia la estrategia: se invierte en la propuesta
+    # tecnica, no en bajar el precio.
+    en_juego = 0.0
+    hay_precio = False
+    for f in c.filas:
+        if not f.de_precio or c.rival not in f.puntajes:
+            continue
+        hay_precio = True
+        techo = f.ponderacion if f.ponderacion is not None else max(f.puntajes.values())
+        en_juego += max(0.0, techo - f.puntajes[c.rival])
+    if hay_precio:
+        c.puntos_de_precio_en_juego = round(en_juego, 2)
+        c.el_precio_no_alcanzaba = c.brecha_total > en_juego
+
+    c.veredicto = _veredicto(c)
+    return c
+
+
+def _veredicto(c: Comparacion) -> str:
+    if not c.filas:
+        return "No hay puntajes por criterio: solo se puede comparar el total."
+    donde = c.donde_se_decidio
+    if not donde:
+        return f"{c.ganador} y {c.rival} empataron criterio por criterio."
+
+    partes = [
+        (
+            f"{c.ganador} gano por {c.brecha_total:.2f} puntos. "
+            f"Donde mas distancia saco: {donde[0].nombre} "
+            f"({donde[0].brecha:+.2f})."
+        )
+    ]
+    if c.rival_mas_barato and c.diferencia_monto:
+        partes.append(
+            f"{c.rival} ofertaba ${abs(c.diferencia_monto):,.0f} menos y perdio igual."
+            .replace(",", ".")
+        )
+    if c.el_precio_no_alcanzaba and c.puntos_de_precio_en_juego is not None:
+        partes.append(
+            f"Bajar el precio no habria bastado: quedaban "
+            f"{c.puntos_de_precio_en_juego:.2f} puntos por ganar ahi y la "
+            f"brecha era de {c.brecha_total:.2f}."
+        )
+    return " ".join(partes)

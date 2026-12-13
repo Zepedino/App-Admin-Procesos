@@ -610,6 +610,192 @@ def extraer_evaluacion(s: Session, codigo: str) -> EvaluacionLicitacion:
     return fila
 
 
+# --- Perfil competitivo y comparacion profunda -----------------------------
+#
+# Hace falta decirlo claro: EL PORTAL NO PUBLICA LOS ARCHIVOS QUE SUBIO CADA
+# OFERENTE. En el cuadro de ofertas aparece el nombre de las categorias que
+# presento ("Anexos Tecnicos", "Anexos Economico") como texto, sin enlace y
+# sin icono: se verifico guardando el HTML de la fila. Lo unico publico sobre
+# la propuesta de cada uno es lo que el comprador cuenta en el acta de
+# evaluacion. De ahi sale todo esto.
+
+
+def _perfil_vacio(nombre: str) -> dict:
+    return {"nombre": nombre, "sin_datos": True}
+
+
+def extraer_perfiles(s: Session, codigo: str) -> EvaluacionLicitacion:
+    """Con que se presento cada oferente, mas alla del puntaje.
+
+    Segunda llamada al modelo, a proposito: "quien gano" y "con que se gana
+    aqui" son dos preguntas distintas y la segunda sirve ANTES de postular.
+    Juntarlas en un prompt daria una respuesta peor en las dos.
+
+    Requiere que la evaluacion ya este extraida: los perfiles se enganchan a
+    los oferentes por nombre, y sin ellos no hay a quien engancharlos.
+    """
+    codigo = codigo.strip().upper()
+    fila = evaluacion_de(s, codigo)
+    ofertas = ofertas_de(s, codigo)
+
+    if fila is None or not ofertas:
+        if fila is None:
+            fila = EvaluacionLicitacion(licitacion_codigo=codigo)
+            s.add(fila)
+        fila.error = (
+            "Primero hay que extraer la evaluacion: los perfiles se enganchan "
+            "a los oferentes que salen del acta."
+        )
+        s.flush()
+        return fila
+
+    texto, n_docs, adjuntos = _contexto_documental(codigo)
+    if not texto.strip() and not adjuntos:
+        fila.error = (
+            "No hay documentos cargados. El acta de evaluacion es la que "
+            "describe la propuesta de cada oferente."
+        )
+        s.flush()
+        return fila
+    if not texto.strip():
+        texto = _nombres_de(adjuntos)
+
+    try:
+        r = obtener_llm().analizar(
+            SolicitudAnalisis(
+                tarea="perfiles",
+                texto=texto,
+                origen=OrigenDocumento.PORTAL_PUBLICO,
+                referencia=codigo,
+                adjuntos=adjuntos,
+            )
+        )
+    except DatoSensibleBloqueado as exc:
+        fila.error = f"Bloqueado por seguridad: {exc}"
+        log.error("perfiles bloqueados", extra={"codigo": codigo})
+        s.flush()
+        return fila
+
+    if not r.ok:
+        fila.error = r.error
+        s.flush()
+        return fila
+
+    datos = obtener_llm().extraer_json(r.texto_libre or "") or {}
+    if not isinstance(datos, dict):
+        fila.error = "El modelo no devolvio el JSON esperado para los perfiles."
+        s.flush()
+        return fila
+
+    fila.error = None
+    fila.que_pesa = _a_texto(datos.get("que_pesa_en_este_organismo"))
+
+    # Se cruza por nombre, tolerando mayusculas y espacios: el acta no siempre
+    # escribe igual el mismo oferente en dos tablas distintas.
+    por_nombre = {_clave_nombre(o.nombre): o for o in ofertas}
+    enganchados = 0
+    for bruto in datos.get("oferentes") or []:
+        nombre = _sin_rut(str(bruto.get("nombre") or ""))
+        destino = por_nombre.get(_clave_nombre(nombre))
+        if destino is None:
+            continue
+        destino.perfil = _perfil_limpio(bruto)
+        enganchados += 1
+
+    for o in ofertas:
+        if not o.perfil:
+            o.perfil = _perfil_vacio(o.nombre)
+
+    s.flush()
+    registrar(
+        s,
+        accion="extraer_perfiles",
+        entidad="licitacion",
+        entidad_id=codigo,
+        campo="perfiles",
+        valor_nuevo=f"{enganchados} de {len(ofertas)} oferentes",
+        motivo=f"{n_docs} documentos",
+        modulo="m3_analisis",
+    )
+    log.info(
+        "perfiles extraidos",
+        extra={"codigo": codigo, "enganchados": enganchados},
+    )
+    return fila
+
+
+def _clave_nombre(valor: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", (valor or "").casefold())
+
+
+def _sin_rut(valor: str) -> str:
+    return re.sub(r"\b\d{1,2}\.\d{3}\.\d{3}-[\dkK]\b", "", valor).strip(" -,")
+
+
+def _perfil_limpio(bruto: dict) -> dict:
+    """Deja pasar solo los campos previstos, sin nombres de personas.
+
+    El prompt ya pide no nombrar a nadie, pero el modelo lee actas que SI
+    nombran al equipo completo de cada competidor. La guarda esta aqui, antes
+    de guardar, porque un prompt es una peticion y esto es el borde.
+    """
+    equipo = []
+    for m in bruto.get("equipo") or []:
+        if not isinstance(m, dict):
+            continue
+        cantidad = m.get("cantidad")
+        equipo.append(
+            {
+                "especialidad": _a_texto(m.get("especialidad")) or "sin especificar",
+                "cantidad": int(cantidad) if isinstance(cantidad, (int, float)) else None,
+                "dedicacion": _a_texto(m.get("dedicacion")),
+            }
+        )
+
+    def entero(clave):
+        v = bruto.get(clave)
+        return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+    fuente = bruto.get("fuente") or {}
+    return {
+        "nombre": _sin_rut(str(bruto.get("nombre") or "")),
+        "anos_experiencia": entero("anos_experiencia"),
+        "contratos_similares": entero("contratos_similares"),
+        "equipo": equipo,
+        "profesionales": sum(m["cantidad"] or 0 for m in equipo) or None,
+        "metodologia": _sin_rut(_a_texto(bruto.get("metodologia")) or "") or None,
+        "fortalezas": [_sin_rut(str(x)) for x in _a_lista(bruto.get("fortalezas"))],
+        "debilidades": [_sin_rut(str(x)) for x in _a_lista(bruto.get("debilidades"))],
+        "documento": _a_texto(fuente.get("documento")),
+        "pagina": (
+            int(fuente["pagina"])
+            if isinstance(fuente.get("pagina"), (int, float))
+            else None
+        ),
+        "fragmento": _sin_rut(_a_texto(fuente.get("fragmento")) or "") or None,
+    }
+
+
+def comparacion_de(s: Session, codigo: str) -> filtro.Comparacion:
+    """Compara los oferentes criterio por criterio. Aritmetica, no modelo."""
+    codigo = codigo.strip().upper()
+    fila = evaluacion_de(s, codigo)
+    ofertas = ofertas_de(s, codigo)
+    return filtro.comparar(
+        (fila.criterios if fila else None) or [],
+        [
+            {
+                "nombre": o.nombre,
+                "adjudicado": o.adjudicado,
+                "puntaje_total": o.puntaje_total,
+                "monto_ofertado": o.monto_ofertado,
+                "puntajes": o.puntajes or {},
+            }
+            for o in ofertas
+        ],
+    )
+
+
 def brechas(
     evaluacion: EvaluacionLicitacion, nuestra: OfertaEvaluada, ganadora: OfertaEvaluada
 ) -> list[Brecha]:

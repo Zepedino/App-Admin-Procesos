@@ -235,7 +235,7 @@
                     <a href="/documentos/{{ codigo }}/texto/{{ a.id }}"
                        class="etiqueta ok">{{ a.paginas or '?' }} pág · ver</a>
                   {% elif a.estado_texto == 'sin_texto' %}
-                    <span class="etiqueta atencion" title="PDF escaneado: hace falta OCR">escaneado</span>
+                    <span class="etiqueta atencion" title="PDF escaneado: el modelo lo lee igual, pero no se puede buscar texto aquí">escaneado</span>
                   {% elif a.estado_texto == 'error' %}
                     <span class="etiqueta critico" title="{{ a.error_extraccion }}">error</span>
                   {% else %}

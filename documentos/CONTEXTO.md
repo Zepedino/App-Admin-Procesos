@@ -339,6 +339,30 @@ mensaje rebotó).
 
 ---
 
+## 9 bis. Lo que el portal NO publica (verificado, no supuesto)
+
+**Los archivos que subió cada oferente no son públicos.** En el cuadro de
+ofertas las categorías —«Anexos Técnicos», «Anexos Económico»— aparecen como
+texto plano: sin enlace, sin icono, y la fila entera no contiene ni un `<img>`.
+Se comprobó guardando su HTML (9.883 caracteres). Los únicos tres controles de
+la fila abren la ficha del proveedor, su declaración jurada y sus garantías.
+
+Una ADR anterior (0009) afirmaba lo contrario. Estaba equivocada y no se había
+comprobado. La corrige [0010](decisiones/0010-el-portal-no-publica-los-archivos-de-los-oferentes.md).
+
+Consecuencia de diseño: **toda la comparación entre competidores sale del acta
+de evaluación**, que es lo que el comprador sí publica. De ahí `extraer_perfiles`
+(con qué se presentó cada uno) y `filtro.comparar` (dónde se abrió la
+distancia, y si bajar el precio habría alcanzado). La aritmética está en
+`filtro.py`, sin BD ni red, con trece pruebas: el modelo entrega los puntajes
+del acta y la cuenta la hacemos nosotros.
+
+**Regla que queda:** una afirmación sobre lo que el portal publica se escribe
+solo después de guardar el HTML y leerlo. Es la segunda vez que una conclusión
+sobre el portal resulta falsa por mirar una captura en vez del documento.
+
+---
+
 ## 10. Próximos pasos sugeridos
 
 En orden de valor sobre esfuerzo:
@@ -350,9 +374,10 @@ En orden de valor sobre esfuerzo:
 2. **Seguimiento automático de adjudicaciones.** Lo más barato que queda con
    más valor: quién ganó, por cuánto y contra cuántos sale de la API que ya se
    usa, sin scraping y sin IA. Es lo que calibra el precio de la oferta.
-3. **Más actas de evaluación.** La pantalla de competencia necesita volumen
-   para mostrar patrones; con una sola acta ya es informativa, con quince
-   sirve para decidir dónde invertir en la propuesta.
+3. **Más actas de evaluación.** Es ahora el paso de mayor rendimiento: cada
+   acta leída alimenta a la vez los puntajes, el perfil de los competidores y
+   el histórico de competencia. Con una sola acta ya es informativo; con
+   quince sirve para decidir dónde invertir en la propuesta.
 4. **Trabajar 8-12 licitaciones de punta a punta.** Hoy solo 2 de 136 tienen
    documentos y análisis. No es construir: es usar el sistema para que las
    pantallas tengan historia.

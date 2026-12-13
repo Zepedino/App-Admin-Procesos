@@ -43,16 +43,24 @@
     </div>
   {% endif %}
 
-  {% if not documentos or not documentos.datos.documentos %}
+  {# Un archivo escaneado NO impide nada: el modelo lee el PDF directo. Este
+     aviso solo aparece cuando de verdad no hay archivos. Antes saltaba con
+     archivos cargados y decia que faltaba OCR, que ya no es cierto. #}
+  {% if not documentos or not documentos.datos.total %}
     <div class="aviso atencion">
       <span class="icono">!</span>
-      <div><strong>No hay texto que leer.</strong>
-        {% if documentos and documentos.datos.total %}
-          Hay {{ documentos.datos.total }} archivo(s), pero ninguno con texto:
-          si son PDF escaneados hace falta OCR, que todavía no está conectado.
-        {% else %}
-          Carga las bases en <a href="/documentos/{{ codigo }}">Documentos</a>.
-        {% endif %}
+      <div><strong>No hay documentos cargados.</strong>
+        Descárgalos del portal o cárgalos a mano en
+        <a href="/documentos/{{ codigo }}">Documentos</a>. Sin las bases, el
+        análisis y el chat no tienen de dónde sacar nada.
+      </div>
+    </div>
+  {% elif not documentos.datos.documentos %}
+    <div class="aviso info">
+      <span class="icono">i</span>
+      <div><strong>Los {{ documentos.datos.total }} archivos están escaneados.</strong>
+        No es un problema: el modelo los lee como PDF y cita la página igual.
+        Lo único que no se puede es buscar texto dentro de ellos desde la app.
       </div>
     </div>
   {% endif %}
@@ -579,6 +587,152 @@
         <a class="boton" href="/analisis/competencia/historial">
           Ver el histórico de la competencia &rarr;
         </a>
+      </p>
+    {% endif %}
+  </div>
+
+  {# ── Comparacion profunda: con que se presento cada uno ──────────────── #}
+  <div class="tarjeta" id="comparacion">
+    <div class="entre">
+      <h2 class="mb0">Con qué se presentó cada oferente</h2>
+      {% if ofertas %}
+        <form method="post" action="/analisis/{{ codigo }}/perfiles">
+          <button class="boton{{ ' principal' if not comparacion.filas else '' }}"
+                  type="submit">Leer las propuestas del acta</button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if request.query_params.get('perfilando') %}
+      <div class="aviso info mt">
+        <strong>Leyendo las propuestas.</strong> Tarda algo menos de un minuto.
+        Recarga la página para ver el resultado.
+      </div>
+    {% endif %}
+
+    <p class="pequeno tenue">
+      El portal <strong>no publica</strong> los archivos que subió cada oferente:
+      en el cuadro de ofertas solo aparecen los nombres de las categorías que
+      presentó, sin enlace. Lo que sí es público es lo que el comprador cuenta
+      de cada propuesta en el acta de evaluación, y de ahí sale esto.
+    </p>
+
+    {% if not ofertas %}
+      <p class="pequeno tenue">
+        Primero hay que leer el acta de evaluación, arriba: los perfiles se
+        enganchan a los oferentes que salen de ahí.
+      </p>
+    {% else %}
+
+      {% if comparacion.veredicto and comparacion.filas %}
+        <div class="aviso {{ 'atencion' if comparacion.el_precio_no_alcanzaba else 'info' }} mt">
+          {{ comparacion.veredicto }}
+        </div>
+      {% endif %}
+
+      {% if evaluacion and evaluacion.que_pesa %}
+        <p class="mt"><strong>Qué define la adjudicación aquí:</strong>
+          {{ evaluacion.que_pesa }}
+          <span class="marca-ia">IA</span>
+        </p>
+      {% endif %}
+
+      {% if comparacion.donde_se_decidio %}
+        <h3 class="mt">Dónde se abrió la distancia</h3>
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Criterio</th><th class="derecha">Peso</th>
+              <th class="derecha">{{ comparacion.ganador|truncate(26) }}</th>
+              <th class="derecha">{{ comparacion.rival|truncate(26) }}</th>
+              <th class="derecha">Diferencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in comparacion.donde_se_decidio %}
+              <tr>
+                <td>{{ f.nombre }}{% if f.de_precio %}
+                  <span class="pequeno tenue">· precio</span>{% endif %}</td>
+                <td class="derecha">{{ (f.ponderacion|round(0)|int ~ ' %') if f.ponderacion else '—' }}</td>
+                <td class="derecha">{{ '%.2f'|format(f.puntajes.get(comparacion.ganador, 0)) }}</td>
+                <td class="derecha">{{ '%.2f'|format(f.puntajes.get(comparacion.rival, 0)) }}</td>
+                <td class="derecha"><strong>{{ '%+.2f'|format(f.brecha) }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p class="pequeno tenue">
+          Diferencia = ganador menos el mejor de los que perdieron. La
+          aritmética es nuestra; los puntajes salen del acta.
+        </p>
+      {% endif %}
+
+      <div class="rejilla cols-2 mt">
+        {% for o in ofertas %}
+          <div class="metrica">
+            <h3 class="mb0">
+              {% if o.adjudicado %}★ {% endif %}{{ o.nombre }}
+            </h3>
+            <p class="pequeno tenue">
+              {{ o.monto_ofertado|monto if o.monto_ofertado else 'sin monto' }}
+              · {{ o.plazo_ofertado or 'plazo no indicado' }}
+              {% if o.puntaje_total is not none %}
+                · <strong>{{ '%.2f'|format(o.puntaje_total) }} pts</strong>
+              {% endif %}
+            </p>
+
+            {% set p = o.perfil or {} %}
+            {% if p.get('sin_datos') or not p %}
+              <p class="pequeno tenue">
+                El acta no describe su propuesta, o todavía no se han leído
+                las propuestas.
+              </p>
+            {% else %}
+              <dl class="datos pequeno">
+                {% if p.anos_experiencia %}
+                  <dt>Experiencia</dt><dd>{{ p.anos_experiencia }} años</dd>
+                {% endif %}
+                {% if p.contratos_similares %}
+                  <dt>Contratos similares</dt><dd>{{ p.contratos_similares }}</dd>
+                {% endif %}
+                {% if p.profesionales %}
+                  <dt>Equipo</dt><dd>{{ p.profesionales }} profesionales</dd>
+                {% endif %}
+              </dl>
+
+              {% if p.equipo %}
+                <ul class="pequeno">
+                  {% for m in p.equipo %}
+                    <li>{{ m.cantidad or '' }} {{ m.especialidad }}{% if m.dedicacion %}
+                      <span class="tenue">· {{ m.dedicacion }}</span>{% endif %}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+
+              {% if p.metodologia %}
+                <p class="pequeno">{{ p.metodologia|texto_ia }}</p>
+              {% endif %}
+
+              {% for f in p.fortalezas %}
+                <p class="pequeno"><span class="positivo">+</span> {{ f }}</p>
+              {% endfor %}
+              {% for d in p.debilidades %}
+                <p class="pequeno"><span class="negativo">−</span> {{ d }}</p>
+              {% endfor %}
+
+              <p class="pequeno tenue">
+                <span class="marca-ia">IA</span>
+                {{ p.documento or 'sin documento' }}{% if p.pagina %}, p. {{ p.pagina }}{% endif %}
+              </p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+
+      <p class="pequeno tenue mt">
+        Del equipo se guarda <strong>cuántos y de qué especialidad</strong>,
+        nunca quiénes: el acta nombra al equipo completo de cada competidor y
+        esas son personas de terceros.
       </p>
     {% endif %}
   </div>

@@ -219,6 +219,9 @@ class EvaluacionLicitacion(ModeloBase, Auditable):
     criterios: Mapped[list | None] = mapped_column(JSON)
     formula_precio: Mapped[str | None] = mapped_column(Text)
     observaciones: Mapped[str | None] = mapped_column(Text)
+    #: Una frase sobre que define de verdad la adjudicacion en este
+    #: organismo. Sale del acta, no de una regla nuestra.
+    que_pesa: Mapped[str | None] = mapped_column(Text)
 
     modelo: Mapped[str | None] = mapped_column(String(80))
     prompt_version: Mapped[str | None] = mapped_column(String(40))
@@ -262,6 +265,11 @@ class OfertaEvaluada(ModeloBase, Auditable):
     puntaje_total: Mapped[float | None] = mapped_column(Float)
     #: {codigo_criterio: puntaje}
     puntajes: Mapped[dict | None] = mapped_column(JSON)
+    #: Perfil competitivo: con que experiencia, equipo y metodologia se
+    #: presento. El puntaje dice cuanto saco; esto dice con que.
+    #: NUNCA lleva nombres de personas: del equipo se guardan cuantos y
+    #: de que especialidad. El acta suele nombrarlos, y son terceros.
+    perfil: Mapped[dict | None] = mapped_column(JSON)
 
     #: Documento, pagina y fragmento de donde salio (regla dura n.3).
     fuente_documento: Mapped[str | None] = mapped_column(String(300))

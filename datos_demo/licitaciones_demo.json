@@ -1,5 +1,5 @@
 {
- "generado_en": "2026-12-13T17:48:58.319168+00:00",
+ "generado_en": "2026-12-13T18:28:07.847946+00:00",
  "nota": "Datos reales de Mercado Publico capturados para demostracion. Informacion publica de compras del Estado. No contiene secretos.",
  "organismos": [
   {
@@ -15781,135 +15781,47 @@
     },
     {
      "licitacion_codigo": "638-21-LR26",
-     "pregunta": "De que se trata esta licitacion, en dos frases?",
-     "respuesta": "Esta licitación se trata de la «ASESORÍA DE FISCALIZACIÓN TÉCNICA DE OBRAS, PROYECTO CONSTRUCCIÓN MACROURBANIZACIÓN PUH, PUNTA ARENAS» (CÓDIGO BIP N°: [RUT omitido], ID: 638-21-LR26) para el SERVIU Región de Magallanes y de la Antártica Chilena.\n\n«(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1)»",
-     "error": null,
-     "modelo": "gemini-3.5-flash-lite",
-     "prompt_version": "chat/1.0",
-     "documentos_usados": 5,
-     "tokens_entrada": 12935,
-     "tokens_salida": 132
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Quien se la adjudico y por que monto?",
-     "respuesta": "La licitación fue adjudicada al oferente **Oferente A** (R.U.T. [RUT omitido]) por un monto ofertado de **$452.173.913.-** (cuatrocientos cincuenta y dos millones ciento setenta y tres mil novecientos trece pesos) (02.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9; ACTA_DE_ADJUDICACIÓN_LP_11-2026.pdf, p. 2; CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3). \n\nEl motivo de la adjudicación fue haber obtenido la puntuación total ponderada más alta con **85,20 puntos**, siendo considerada la propuesta más conveniente técnica y económicamente (02.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9).",
-     "error": null,
-     "modelo": "gemini-3.5-flash-lite",
-     "prompt_version": "chat/1.0",
-     "documentos_usados": 5,
-     "tokens_entrada": 12933,
-     "tokens_salida": 241
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Cuantos oferentes se presentaron y que puntaje obtuvo cada uno?",
-     "respuesta": "Se presentaron **2 oferentes** y sus puntajes totales (puntuación total ponderada) fueron los siguientes:\n\n* **Oferente A**: 85,20 puntos.\n* **Oferente B**: 67,50 puntos.\n\n*(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1 y 9)*",
+     "pregunta": "¿De qué se trata esta licitación y en qué estado está?",
+     "respuesta": "Esta licitación se trata de la «ASESORÍA DE FISCALIZACIÓN TÉCNICA DE OBRAS, PROYECTO CONSTRUCCIÓN MACROURBANIZACIÓN PUH, PUNTA ARENAS», CÓDIGOP BIP N°: [RUT omitido], ID: 638-21-LR26 (2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1).\n\nEn cuanto a su estado, la licitación ya se encuentra **adjudicada y contratada**:\n* Se evaluaron las ofertas (2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1).\n* Fue adjudicada al oferente **Oferente A** (ACTA_DE_ADJUDICACIÓN_LP_11-2026.pdf, p. 2).\n* El contrato respectivo fue firmado el 21 de noviembre de 2026 (CONTRATO_LP_11_2026_FIRMADO.pdf, p. 1 y 5).",
      "error": null,
      "modelo": "gemini-3.5-flash-lite",
      "prompt_version": "chat/1.0",
      "documentos_usados": 5,
      "tokens_entrada": 12936,
-     "tokens_salida": 103
+     "tokens_salida": 264
     },
     {
      "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Cual es el plazo de ejecucion del contrato?",
-     "respuesta": "El plazo de ejecución del contrato es de **1.140 días corridos**, contados desde la total tramitación administrativa del acto que aprueba el presente contrato «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)».",
+     "pregunta": "¿Quién se la adjudicó y por qué monto?",
+     "respuesta": "La licitación fue adjudicada a **Oferente A** (R.U.T. [RUT omitido]) por un monto ofertado de **$452.173.913** (cuatrocientos cincuenta y dos millones ciento setenta y tres mil novecientos trece pesos) «(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9)», «(ACTA_DE_ADJUDICACIÓN_LP_11-2026.pdf, p. 2)», «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)». \n\nLa adjudicación se debió a que obtuvo la puntuación total más alta de **85,20 puntos**, siendo considerada la propuesta más conveniente técnica y económicamente «(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9)».",
      "error": null,
      "modelo": "gemini-3.5-flash-lite",
      "prompt_version": "chat/1.0",
      "documentos_usados": 5,
-     "tokens_entrada": 12932,
-     "tokens_salida": 61
+     "tokens_entrada": 12934,
+     "tokens_salida": 237
     },
     {
      "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Cuanto paga el SERVIU por dia de atraso?",
-     "respuesta": "No encuentro eso en los documentos cargados.",
+     "pregunta": "¿Qué puntaje obtuvo cada oferente en cada criterio?",
+     "respuesta": "Según la **ACTA DE EVALUACIÓN (2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9)**, el desglose de puntajes máximos y obtenidos por cada oferente en los distintos criterios es el siguiente:\n\n* **METODOLOGÍA Y PLAN DE TRABAJO (MPT) - 20%**\n  * Puntaje Máximo: 100\n  * Oferente A: **15,00**\n  * Oferente B: **10,00**\n\n* **EXPERIENCIA PROFESIONAL (EP) - 30%**\n  * Puntaje Máximo: 100\n  * Oferente A: **26,25**\n  * Oferente B: **13,50**\n\n* **ENTREVISTA TÉCNICA (ET) - 20%**\n  * Puntaje Máximo: 100\n  * Oferente A: **14,00**\n  * Oferente B: **14,00**\n\n* **CUMPLIMIENTO REQUISITOS FORMALES (CRF) - 10%**\n  * Puntaje Máximo: 100\n  * Oferente A: **10,00**\n  * Oferente B: **10,00**\n\n* **SELLO HUELLA CHILE (SHC) - 5%**\n  * Puntaje Máximo: 100\n  * Oferente A: **5,00**\n  * Oferente B: **5,00**\n\n* **SELLO MUJER CONSULTORES (SMC) - 5%**\n  * Puntaje Máximo: 100\n  * Oferente A: **5,00**\n  * Oferente B: **5,00**\n\n* **PRECIO OFERTA ECONÓMICA (POE) - 10%**\n  * Puntaje Máximo: 100\n  * Oferente A: **9,95**\n  * Oferente B: **10,00**\n\n* **TOTAL:**\n  * Oferente A: **85,20**\n  * Oferente B: **67,50**",
      "error": null,
      "modelo": "gemini-3.5-flash-lite",
      "prompt_version": "chat/1.0",
      "documentos_usados": 5,
-     "tokens_entrada": 12935,
-     "tokens_salida": 9
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Lista TODOS los criterios de evaluacion con su ponderacion en porcentaje. Dame la tabla completa tal como aparece.",
-     "respuesta": "Basado en los documentos proporcionados, los criterios de evaluación y su respectiva ponderación en porcentaje son los siguientes (según la tabla de la página 2 de la *Acta de Evaluación*):\n\n| Criterio / Subcriterio | Valor subcriterio | Valor criterio |\n| :--- | :---: | :---: |\n| **A. Metodología y Plan de Trabajo** | – | **20%** |\n| **B. Experiencia Profesional** | – | |\n| Coordinador de proyecto | 25% | |\n| Asesor de Inspección (AFTO 1) | 25% | **30%** |\n| Asesor de Especialidad (AFTO 2) | 25% | |\n| Asesor de Topografía | 25% | |\n| **C. Entrevista técnica** | – | **20%** |\n| **D. Cumplimiento requisitos Formales** | – | **10%** |\n| **E. Sello Huella Chile** | – | **5%** |\n| **F. Sello Mujer Consultores** | – | **5%** |\n| **G. Oferta Económica** | – | **10%** |\n| **TOTAL GENERAL** | – | **100%** |\n\n«(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 2)»",
-     "error": null,
-     "modelo": "gemini-3.5-flash-lite",
-     "prompt_version": "chat/1.0",
-     "documentos_usados": 5,
-     "tokens_entrada": 12944,
-     "tokens_salida": 326
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Dame el puntaje que obtuvo CADA oferente en CADA criterio de evaluacion, no solo el total. Formato tabla.",
-     "respuesta": "A continuación se presenta el puntaje obtenido por cada oferente en cada criterio de evaluación, según la tabla de la página 9 del Acta de Evaluación:\n\n| CRITERIO | (%) | PUNTAJE MÁXIMO | Oferente A | Oferente B |\n| :--- | :---: | :---: | :---: | :---: |\n| **A. METODOLOGÍA Y PLAN DE TRABAJO (MPT)** | 20% | 100 | 15,00 | 10,00 |\n| **B. EXPERIENCIA PROFESIONAL (EP)** | 30% | 100 | 26,25 | 13,50 |\n| **C. ENTREVISTA TÉCNICA (ET)** | 20% | 100 | 14,00 | 14,00 |\n| **D. CUMPLIMIENTO DE REQUISITOS FORMALES (CRF)** | 10% | 100 | 10,00 | 10,00 |\n| **E. SELLO HUELLA CHILE (SHC)** | 5% | 100 | 5,00 | 5,00 |\n| **F. SELLO MUJER CONSULTORES (SMC)** | 5% | 100 | 5,00 | 5,00 |\n| **G. PRECIO OFERTA ECONÓMICA (POE)** | 10% | 100 | 9,95 | 10,00 |\n| **TOTAL** | | | **85,20** | **67,50** |\n\n*(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9)*",
-     "error": null,
-     "modelo": "gemini-3.5-flash-lite",
-     "prompt_version": "chat/1.0",
-     "documentos_usados": 5,
-     "tokens_entrada": 12949,
-     "tokens_salida": 431
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Hay un desglose itemizado de la oferta economica o del presupuesto, por partidas, profesionales, horas o meses? Si lo hay, transcribelo. Si no esta, dilo claramente.",
-     "respuesta": "No se encuentra en los documentos cargados un desglose itemizado de la oferta económica o del presupuesto por partidas, profesionales, horas o meses. Solo se indica el monto total ofertado por cada proponente en las actas y en el contrato (por ejemplo, el monto total del contrato es de $452.173.913) «(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9)», «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)».",
-     "error": null,
-     "modelo": "gemini-3.5-flash-lite",
-     "prompt_version": "chat/1.0",
-     "documentos_usados": 5,
-     "tokens_entrada": 12961,
-     "tokens_salida": 131
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "Que plazo ofrecio cada oferente, y como se evaluo el plazo?",
-     "respuesta": "Según los documentos cargados, ambos oferentes ofrecieron el mismo plazo:\n\n* **Oferente A:** 1.140 días («(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1)»).\n* **Oferente B:** 1.140 días («(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1)»).\n\nRespecto a cómo se evaluó el plazo, los documentos **no** contienen información sobre un criterio o puntaje de evaluación específico para el \"plazo ofertado\" dentro de la tabla de ponderación de criterios (A-G) de la evaluación técnica y económica («(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9)»).",
-     "error": null,
-     "modelo": "gemini-3.5-flash-lite",
-     "prompt_version": "chat/1.0",
-     "documentos_usados": 5,
-     "tokens_entrada": 12938,
-     "tokens_salida": 199
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "¿De qué se trata esta licitación, en dos frases?",
-     "respuesta": "Esta licitación se trata de la «ASESORÍA DE FISCALIZACIÓN TÉCNICA DE OBRAS, PROYECTO CONSTRUCCIÓN MACROURBANIZACIÓN PUH, PUNTA ARENAS», correspondiente al Código BIP N° [RUT omitido] e ID: 638-21-LR26 (2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1). \n\nEl objetivo es contratar los servicios externos de asesoría técnica para la fiscalización, inspección y autocontrol de dicha obra de construcción en la Región de Magallanes y de la Antártica Chilena (ACTA_DE_ADJUDICACIÓN_LP_11-2026.pdf, p. 1 y 2).",
-     "error": null,
-     "modelo": "gemini-3.5-flash-lite",
-     "prompt_version": "chat/1.0",
-     "documentos_usados": 5,
-     "tokens_entrada": 12935,
-     "tokens_salida": 181
+     "tokens_entrada": 12934,
+     "tokens_salida": 559
     },
     {
      "licitacion_codigo": "638-21-LR26",
      "pregunta": "¿Cuánto es la garantía de fiel cumplimiento y qué vigencia tiene?",
-     "respuesta": "Con base en los documentos entregados, la información sobre la garantía de fiel cumplimiento es la siguiente:\n\n* **Monto:** Cubre el mínimo del 5% del precio del contrato, correspondiente a la cantidad de **549,38 Unidades de Fomento**, entregada mediante el Certificado de Fianza web N° W9199-024922 de fecha 13 de noviembre de 2026, emitida por la entidad financiera INGE S.A.G.R. (RUT [RUT omitido]) «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)».\n* **Vigencia:** No se especifica un plazo en días o fecha de término exacta, pero el contrato establece que la garantía deberá mantenerse vigente hasta el cumplimiento íntegro, fiel y oportuno de las obligaciones que manan de él y la total aprobación de los productos contratados «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)».",
+     "respuesta": "Con base en los documentos cargados, la información sobre la garantía de fiel cumplimiento es la siguiente:\n\n* **Monto:** Cubre el mínimo del 5% del precio del contrato, correspondiente a la cantidad de **549,38 Unidades de Fomento**, entregada mediante el Certificado de Fianza web N° W9199-024922 de fecha 13 de noviembre de 2026, emitida por la entidad financiera INGE S.A.G.R. (Rut [RUT omitido]) «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)».\n* **Vigencia:** El contrato mantendrá su vigencia hasta el cumplimiento íntegro, fiel y oportuno de todas las obligaciones que emanan de él y la total aprobación de los productos contratados. Asimismo, se estipula que la garantía se mantendrá vigente, se prorrogará o adecuará según corresponda, de acuerdo con las nuevas condiciones contractuales, pudiendo prorrogarse el plazo de ejecución del contrato según lo dispuesto en el artículo 129 del Reglamento de Compras Públicas «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3 y 5)».",
      "error": null,
      "modelo": "gemini-3.5-flash-lite",
      "prompt_version": "chat/1.0",
      "documentos_usados": 5,
      "tokens_entrada": 12936,
-     "tokens_salida": 240
-    },
-    {
-     "licitacion_codigo": "638-21-LR26",
-     "pregunta": "¿La visita a terreno es obligatoria?",
-     "respuesta": "No encuentro eso en los documentos cargados.",
-     "error": null,
-     "modelo": "gemini-3.5-flash-lite",
-     "prompt_version": "chat/1.0",
-     "documentos_usados": 5,
-     "tokens_entrada": 12931,
-     "tokens_salida": 9
+     "tokens_salida": 291
     },
     {
      "licitacion_codigo": "638-21-LR26",
@@ -16000,6 +15912,7 @@
      ],
      "formula_precio": "POE = 100*(1- [(Oferta x - Oferta Menor) / (Oferta Menor)])",
      "observaciones": null,
+     "que_pesa": "La evaluación técnica, especialmente la Metodología y Plan de Trabajo (MPT) y la Experiencia Profesional (EP) del equipo propuesto, dado que definen la mayor diferencia en el puntaje total ponderado a pesar de la oferta económica.",
      "modelo": "gemini-3.5-flash-lite",
      "prompt_version": "evaluacion_comparativa/1.0",
      "error": null,
@@ -16023,6 +15936,45 @@
       "F": 5.0,
       "G": 9.95
      },
+     "perfil": {
+      "nombre": "Oferente A",
+      "anos_experiencia": null,
+      "contratos_similares": null,
+      "equipo": [
+       {
+        "especialidad": "Coordinador de Proyecto",
+        "cantidad": 1,
+        "dedicacion": null
+       },
+       {
+        "especialidad": "Asesor de Inspección (AFTO 1)",
+        "cantidad": 1,
+        "dedicacion": null
+       },
+       {
+        "especialidad": "Asesor de Especialidad (AFTO 2)",
+        "cantidad": 1,
+        "dedicacion": null
+       },
+       {
+        "especialidad": "Asesor de Topografía (AT)",
+        "cantidad": 1,
+        "dedicacion": null
+       }
+      ],
+      "profesionales": 4,
+      "metodologia": "Describe la forma en que abordará la totalidad de las actividades requeridas.",
+      "fortalezas": [
+       "Obtuvo el puntaje más alto en Metodología y Plan de Trabajo (MPT).",
+       "Obtuvo puntaje máximo en la evaluación de la experiencia del equipo profesional para los cargos de Coordinador de Proyecto, Asesor de Inspección y Asesor de Especialidad."
+      ],
+      "debilidades": [
+       "Obtuvo un puntaje menor (50 puntos) en el subcriterio de Asesor de Topografía."
+      ],
+      "documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+      "pagina": 3,
+      "fragmento": "Describe la forma en que abordará la totalidad de las actividades requeridas."
+     },
      "fuente_documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
      "fuente_pagina": 9,
      "fuente_fragmento": "Oferente A obtiene una puntuación total de 85,20 puntos"
@@ -16042,6 +15994,45 @@
       "E": 5.0,
       "F": 5.0,
       "G": 10.0
+     },
+     "perfil": {
+      "nombre": "Oferente B",
+      "anos_experiencia": null,
+      "contratos_similares": null,
+      "equipo": [
+       {
+        "especialidad": "Coordinador de Proyecto",
+        "cantidad": 1,
+        "dedicacion": null
+       },
+       {
+        "especialidad": "Asesor de Inspección (AFTO 1)",
+        "cantidad": 1,
+        "dedicacion": null
+       },
+       {
+        "especialidad": "Asesor de Especialidad (AFTO 2)",
+        "cantidad": 1,
+        "dedicacion": null
+       },
+       {
+        "especialidad": "Asesor de Topografía (AT)",
+        "cantidad": 1,
+        "dedicacion": null
+       }
+      ],
+      "profesionales": 4,
+      "metodologia": null,
+      "fortalezas": [
+       "Ofreció el menor valor económico ($450.000.000)."
+      ],
+      "debilidades": [
+       "Falta algún aspecto de las tareas contenidas en las Bases Técnicas.",
+       "Obtuvo menor puntaje en la experiencia del equipo profesional en varios cargos y menor puntaje en la Metodología y Plan de Trabajo."
+      ],
+      "documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+      "pagina": 3,
+      "fragmento": "No descibe cómo abordará una o más tareas contenidas en las Bases Técnicas."
      },
      "fuente_documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
      "fuente_pagina": 9,
