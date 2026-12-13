@@ -61,7 +61,8 @@ backend/              todo lo que hace
   app.py              fábrica de la aplicación
   consola.py          comandos de operación y diagnóstico
   plantillas.py       motor Jinja y filtros de presentación
-  nucleo/             config, BD, auditoría, eventos, RBAC, planificador, registro
+  nucleo/             config, BD, auditoría, eventos, RBAC, planificador, registro,
+                      catálogo (fichas entre módulos) y demo (datos de ejemplo)
   conectores/         adaptadores al mundo externo, intercambiables por contrato
     mercado_publico/  API de ChileCompra (+ proveedor de fixtures)
     ia/               LLM, con las reglas duras del §2 implementadas

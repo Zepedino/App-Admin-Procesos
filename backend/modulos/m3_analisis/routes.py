@@ -314,3 +314,29 @@ async def registrar_decision(
     return RedirectResponse(
         f"/analisis/{codigo.strip().upper()}?{aviso}#matriz", status_code=303
     )
+
+
+@router.get("/ranking/tramos", response_class=HTMLResponse)
+def ranking(
+    request: Request,
+    todas: int = Query(0),
+    s: Session = Depends(dependencia_sesion),
+) -> HTMLResponse:
+    """Las licitaciones puntuadas, comparadas DENTRO de su tramo de monto.
+
+    Juntas no sirven: el criterio de monto haría que las grandes salieran
+    siempre arriba y el orden dejaría de decir nada.
+    """
+    grupos = services.rankear(s, solo_abiertas=not todas)
+    return plantillas.TemplateResponse(
+        request,
+        "paginas/ranking.html",
+        {
+            "grupos": grupos,
+            "total": sum(len(v) for v in grupos.values()),
+            "solo_abiertas": not todas,
+            "hay_matriz": services.matriz_activa(s) is not None,
+            "titulo": "Ranking",
+        },
+    )
+

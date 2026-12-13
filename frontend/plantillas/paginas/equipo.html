@@ -1,0 +1,144 @@
+{% extends "base/base.html" %}
+
+{% block subtitulo %}
+  <p class="suave">
+    Quién hay y quién está libre. De aquí sale la capacidad que la
+    <a href="/analisis/matriz/criterios">matriz de decisión</a> usa para
+    responder si hay con quién tomar una licitación.
+  </p>
+{% endblock %}
+
+{% block contenido %}
+
+  <div class="rejilla cols-3">
+    <div class="tarjeta">
+      <strong>{{ capacidad.total }}</strong>
+      <span>en el equipo</span>
+    </div>
+    <div class="tarjeta">
+      <strong>{{ capacidad.activos }}</strong>
+      <span>activos</span>
+    </div>
+    <div class="tarjeta">
+      <strong>{{ capacidad.libres }}</strong>
+      <span>libres ahora</span>
+      <small class="tenue">una licitación pide {{ necesita }}</small>
+    </div>
+  </div>
+
+  {% if capacidad.total == 0 %}
+    <div class="aviso atencion">
+      <strong>Todavía no hay nadie cargado.</strong>
+      Mientras la lista esté vacía, el criterio de capacidad de la matriz dice
+      «sin dato» en vez de puntuar — que es lo correcto, pero deja la nota con
+      menos cobertura.
+    </div>
+  {% elif not capacidad.alcanza %}
+    <div class="aviso critico">
+      <strong>No hay nadie libre.</strong>
+      Las licitaciones nuevas van a puntuar bajo en capacidad hasta que se
+      libere alguien.
+    </div>
+  {% endif %}
+
+  <div class="tarjeta">
+    <h2>El equipo</h2>
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in trabajadores %}
+          <tr>
+            <td><strong>{{ t.nombre }}</strong></td>
+            <td class="tenue">{{ t.rol or '—' }}</td>
+            <td>
+              {% if not t.activo %}
+                <span class="etiqueta">inactivo</span>
+              {% elif t.asignado %}
+                <span class="etiqueta atencion">en un contrato</span>
+              {% else %}
+                <span class="etiqueta ok">libre</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="fila-botones">
+                <form method="post" action="/pipeline/{{ t.id }}/estado">
+                  <input type="hidden" name="campo" value="asignado">
+                  <input type="hidden" name="valor" value="{{ '0' if t.asignado else '1' }}">
+                  <button class="boton" type="submit">
+                    {{ 'Liberar' if t.asignado else 'Asignar' }}
+                  </button>
+                </form>
+                <form method="post" action="/pipeline/{{ t.id }}/estado">
+                  <input type="hidden" name="campo" value="activo">
+                  <input type="hidden" name="valor" value="{{ '0' if t.activo else '1' }}">
+                  <button class="boton" type="submit">
+                    {{ 'Dar de baja' if t.activo else 'Reactivar' }}
+                  </button>
+                </form>
+                <form method="post" action="/pipeline/{{ t.id }}/quitar">
+                  <button class="boton" type="submit" title="Quitar de la lista">✕</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="tenue">Nadie todavía.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h3 class="mt">Añadir</h3>
+    <form method="post" action="/pipeline/agregar" class="fila-botones">
+      <input type="text" name="nombre" placeholder="Nombre" required
+             style="flex:1;min-width:12rem">
+      <input type="text" name="rol" placeholder="Rol (AFTO, topógrafo…)"
+             style="flex:1;min-width:10rem">
+      <button class="boton principal" type="submit">Añadir</button>
+    </form>
+    <p class="pequeno tenue">
+      Solo nombre y rol. <strong>No se guarda RUT, sueldo, dirección ni
+      teléfono</strong>: los costos de personal son de Gerencia, y manteniendo
+      esta tabla pobre no importa si se exporta o se muestra en una demo.
+      Nada de esto se envía nunca a la IA.
+    </p>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Caja disponible</h2>
+    <p class="pequeno tenue">
+      Cuánta plata hay para financiar un contrato <strong>antes</strong> de
+      cobrar el primer estado de pago. Esto es de M6 y por ahora se pone a
+      mano, para poder simular la decisión. Cuando M6 exista con los estados
+      de pago reales, se calculará solo y la matriz no cambia.
+    </p>
+    <form method="post" action="/pipeline/caja" class="fila-botones">
+      <label class="pequeno">
+        Caja en pesos
+        <input type="number" name="monto" value="{{ caja.monto }}" min="0"
+               step="1000000" style="width:11rem">
+      </label>
+      <label class="pequeno">
+        Meses antes de cobrar
+        <input type="number" name="meses_sin_cobrar" value="{{ caja.meses_sin_cobrar }}"
+               min="1" max="12" step="1" style="width:5rem">
+      </label>
+      <input type="text" name="notas" placeholder="nota (opcional)"
+             value="{{ caja.notas }}" style="flex:1;min-width:10rem">
+      <button class="boton principal" type="submit">Guardar</button>
+    </form>
+    {% if caja.monto == 0 %}
+      <p class="pequeno tenue">
+        En cero significa «sin configurar»: el criterio de caja dirá «sin dato»
+        en vez de puntuar cero. No es lo mismo no tener plata que no haberlo dicho.
+      </p>
+    {% endif %}
+  </div>
+
+{% endblock %}

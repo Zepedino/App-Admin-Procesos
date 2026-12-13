@@ -1,5 +1,5 @@
 {
- "generado_en": "2026-10-26T13:32:45.793213+00:00",
+ "generado_en": "2026-12-13T00:54:54.691853+00:00",
  "nota": "Datos reales de Mercado Publico capturados para demostracion. Informacion publica de compras del Estado. No contiene secretos.",
  "organismos": [
   {
@@ -261,6 +261,17 @@
    "rut": "61.202.000-0",
    "region": "Región Aysén del General Carlos Ibáñez del Campo",
    "comuna": "Coyhaique",
+   "lista_negra": false,
+   "motivo_lista_negra": null,
+   "lista_blanca": false,
+   "vigilado": false
+  },
+  {
+   "codigo_mp": "7243",
+   "nombre": "MINISTERIO DE OBRAS PUBLICAS DIREC CION GRAL DE OO PP DCYF",
+   "rut": "61.202.000-0",
+   "region": "Región de Antofagasta",
+   "comuna": "Antofagasta",
    "lista_negra": false,
    "motivo_lista_negra": null,
    "lista_blanca": false,
@@ -1030,6 +1041,124 @@
    }
   },
   {
+   "codigo": "1093-11-O126",
+   "organismo_codigo_mp": "7243",
+   "puntaje_perfil": 0.55,
+   "coincidencias": {
+    "perfil": "ITO, FTO y supervision de obras (borrador)",
+    "puntaje": 0.55,
+    "palabras": [
+     "asesoria a la inspeccion"
+    ],
+    "excluidas": [],
+    "categorias": [],
+    "region_coincide": null,
+    "tipo_coincide": null,
+    "explicacion": "palabras: asesoria a la inspeccion"
+   },
+   "json_crudo": {
+    "CodigoExterno": "1093-11-O126",
+    "Nombre": "Asesoría a la Inspección Fiscal Conservación rutinaria Aeródromo San Pedro ",
+    "CodigoEstado": 5,
+    "Descripcion": "Gestionar la correcta ejecución del contrato de obras.",
+    "FechaCierre": null,
+    "Estado": "Publicada",
+    "Comprador": {
+     "CodigoOrganismo": "7243",
+     "NombreOrganismo": "MINISTERIO DE OBRAS PUBLICAS DIREC CION GRAL DE OO PP DCYF",
+     "RutUnidad": "61.202.000-0",
+     "CodigoUnidad": "2089",
+     "NombreUnidad": "Dirección de Aeropuertos - II Región",
+     "DireccionUnidad": "21 de Mayo 470, piso 5",
+     "ComunaUnidad": "Antofagasta",
+     "RegionUnidad": "Región de Antofagasta ",
+     "RutUsuario": "",
+     "CodigoUsuario": "2026322",
+     "NombreUsuario": "",
+     "CargoUsuario": ""
+    },
+    "DiasCierreLicitacion": "17",
+    "Informada": 0,
+    "CodigoTipo": 1,
+    "Tipo": "O1",
+    "TipoConvocatoria": "1",
+    "Moneda": "CLP",
+    "Etapas": 2,
+    "EstadoEtapas": "0",
+    "TomaRazon": "0",
+    "EstadoPublicidadOfertas": 1,
+    "JustificacionPublicidad": "",
+    "Contrato": "0",
+    "Obras": "0",
+    "CantidadReclamos": 35,
+    "Fechas": {
+     "FechaCreacion": "2026-10-20T10:57:58.77",
+     "FechaCierre": "2026-11-12T10:00:00",
+     "FechaInicio": "2026-10-26T18:30:00",
+     "FechaFinal": "2026-10-30T12:00:00",
+     "FechaPubRespuestas": "2026-11-05T16:00:00",
+     "FechaActoAperturaTecnica": "2026-11-12T11:00:00",
+     "FechaActoAperturaEconomica": "2026-11-19T11:00:00",
+     "FechaPublicacion": "2026-10-26T07:41:00",
+     "FechaAdjudicacion": "2026-11-30T13:05:00",
+     "FechaEstimadaAdjudicacion": "2026-11-30T13:05:00",
+     "FechaSoporteFisico": null,
+     "FechaTiempoEvaluacion": null,
+     "FechaEstimadaFirma": null,
+     "FechasUsuario": null,
+     "FechaVisitaTerreno": null,
+     "FechaEntregaAntecedentes": null
+    },
+    "UnidadTiempoEvaluacion": 1,
+    "DireccionVisita": "",
+    "DireccionEntrega": "",
+    "Estimacion": null,
+    "FuenteFinanciamiento": "Sectoriales ",
+    "VisibilidadMonto": 0,
+    "MontoEstimado": null,
+    "Tiempo": null,
+    "UnidadTiempo": "1",
+    "Modalidad": 0,
+    "TipoPago": "-1",
+    "NombreResponsablePago": "",
+    "EmailResponsablePago": "",
+    "NombreResponsableContrato": "",
+    "EmailResponsableContrato": "",
+    "FonoResponsableContrato": "",
+    "ProhibicionContratacion": "",
+    "SubContratacion": "0",
+    "UnidadTiempoDuracionContrato": 0,
+    "TiempoDuracionContrato": "0",
+    "TipoDuracionContrato": " ",
+    "JustificacionMontoEstimado": "",
+    "ObservacionContract": null,
+    "ExtensionPlazo": 0,
+    "EsBaseTipo": 0,
+    "UnidadTiempoContratoLicitacion": "0",
+    "ValorTiempoRenovacion": "0",
+    "PeriodoTiempoRenovacion": " ",
+    "EsRenovable": 0,
+    "CodigoBIP": null,
+    "Adjudicacion": null,
+    "Items": {
+     "Cantidad": 1,
+     "Listado": [
+      {
+       "Correlativo": 1,
+       "CodigoProducto": 102101001,
+       "CodigoCategoria": "102000000",
+       "Categoria": "Consultoria / Consultoria / Planificación y Factibilidad",
+       "NombreProducto": "Licitación Pública de Consultoria",
+       "Descripcion": "Licitación Pública de Consultoria",
+       "UnidadMedida": "Unidad",
+       "Cantidad": 1.0,
+       "Adjudicacion": null
+      }
+     ]
+    }
+   }
+  },
+  {
    "codigo": "650-35-O126",
    "organismo_codigo_mp": "6974",
    "puntaje_perfil": null,
@@ -1663,6 +1792,124 @@
        "Categoria": "Consultoria / Consultoria / Planificación y Factibilidad",
        "NombreProducto": "Licitación Pública de Obra MINVU",
        "Descripcion": "Licitación Pública de Obra MINVU",
+       "UnidadMedida": "Unidad",
+       "Cantidad": 1.0,
+       "Adjudicacion": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "codigo": "1093-10-O126",
+   "organismo_codigo_mp": "7243",
+   "puntaje_perfil": 0.55,
+   "coincidencias": {
+    "perfil": "ITO, FTO y supervision de obras (borrador)",
+    "puntaje": 0.55,
+    "palabras": [
+     "asesoria a la inspeccion"
+    ],
+    "excluidas": [],
+    "categorias": [],
+    "region_coincide": null,
+    "tipo_coincide": null,
+    "explicacion": "palabras: asesoria a la inspeccion"
+   },
+   "json_crudo": {
+    "CodigoExterno": "1093-10-O126",
+    "Nombre": "ASESORÍA A LA INSPECCIÓN FISCAL CONSERVACION RUTINARIA AERÓDROMO BARRILES D",
+    "CodigoEstado": 5,
+    "Descripcion": "Gestionar la correcta ejecución del contrato de obras.",
+    "FechaCierre": null,
+    "Estado": "Publicada",
+    "Comprador": {
+     "CodigoOrganismo": "7243",
+     "NombreOrganismo": "MINISTERIO DE OBRAS PUBLICAS DIREC CION GRAL DE OO PP DCYF",
+     "RutUnidad": "61.202.000-0",
+     "CodigoUnidad": "2089",
+     "NombreUnidad": "Dirección de Aeropuertos - II Región",
+     "DireccionUnidad": "21 de Mayo 470, piso 5",
+     "ComunaUnidad": "Antofagasta",
+     "RegionUnidad": "Región de Antofagasta ",
+     "RutUsuario": "",
+     "CodigoUsuario": "2026322",
+     "NombreUsuario": "",
+     "CargoUsuario": ""
+    },
+    "DiasCierreLicitacion": "15",
+    "Informada": 0,
+    "CodigoTipo": 1,
+    "Tipo": "O1",
+    "TipoConvocatoria": "1",
+    "Moneda": "CLP",
+    "Etapas": 2,
+    "EstadoEtapas": "0",
+    "TomaRazon": "0",
+    "EstadoPublicidadOfertas": 1,
+    "JustificacionPublicidad": "",
+    "Contrato": "0",
+    "Obras": "0",
+    "CantidadReclamos": 35,
+    "Fechas": {
+     "FechaCreacion": "2026-10-20T10:42:04.283",
+     "FechaCierre": "2026-11-10T09:00:00",
+     "FechaInicio": "2026-10-26T18:20:00",
+     "FechaFinal": "2026-10-30T12:00:00",
+     "FechaPubRespuestas": "2026-11-03T16:00:00",
+     "FechaActoAperturaTecnica": "2026-11-10T09:00:00",
+     "FechaActoAperturaEconomica": "2026-11-17T09:00:00",
+     "FechaPublicacion": "2026-10-26T07:43:00",
+     "FechaAdjudicacion": "2026-11-24T12:50:00",
+     "FechaEstimadaAdjudicacion": "2026-11-24T12:50:00",
+     "FechaSoporteFisico": null,
+     "FechaTiempoEvaluacion": null,
+     "FechaEstimadaFirma": null,
+     "FechasUsuario": null,
+     "FechaVisitaTerreno": null,
+     "FechaEntregaAntecedentes": null
+    },
+    "UnidadTiempoEvaluacion": 1,
+    "DireccionVisita": "",
+    "DireccionEntrega": "",
+    "Estimacion": null,
+    "FuenteFinanciamiento": "Sectoriales ",
+    "VisibilidadMonto": 0,
+    "MontoEstimado": null,
+    "Tiempo": null,
+    "UnidadTiempo": "1",
+    "Modalidad": 0,
+    "TipoPago": "-1",
+    "NombreResponsablePago": "",
+    "EmailResponsablePago": "",
+    "NombreResponsableContrato": "",
+    "EmailResponsableContrato": "",
+    "FonoResponsableContrato": "",
+    "ProhibicionContratacion": "",
+    "SubContratacion": "0",
+    "UnidadTiempoDuracionContrato": 0,
+    "TiempoDuracionContrato": "0",
+    "TipoDuracionContrato": " ",
+    "JustificacionMontoEstimado": "",
+    "ObservacionContract": null,
+    "ExtensionPlazo": 0,
+    "EsBaseTipo": 0,
+    "UnidadTiempoContratoLicitacion": "0",
+    "ValorTiempoRenovacion": "0",
+    "PeriodoTiempoRenovacion": " ",
+    "EsRenovable": 0,
+    "CodigoBIP": null,
+    "Adjudicacion": null,
+    "Items": {
+     "Cantidad": 1,
+     "Listado": [
+      {
+       "Correlativo": 1,
+       "CodigoProducto": 102101001,
+       "CodigoCategoria": "102000000",
+       "Categoria": "Consultoria / Consultoria / Planificación y Factibilidad",
+       "NombreProducto": "Licitación Pública de Consultoria",
+       "Descripcion": "Licitación Pública de Consultoria",
        "UnidadMedida": "Unidad",
        "Cantidad": 1.0,
        "Adjudicacion": null
@@ -15066,5 +15313,600 @@
     }
    }
   }
- ]
+ ],
+ "aportes": {
+  "analisis": {
+   "seudonimos_aplicados": 2,
+   "analisis": [
+    {
+     "licitacion_codigo": "425-71-LP26",
+     "estado": "listo",
+     "resumen": "El monto máximo disponible es de $48.500.000.- impuestos incluidos. La visita a terreno es de carácter obligatorio. La visita a terreno se realizará el día 12 de diciembre de 2026 a las 10:00 horas. Se exige una garantía de fiel cumplimiento correspondiente al 5% del valor total del contrato. La vigencia de la garantía de fiel cumplimiento es de 24 meses.",
+     "objeto": "Contratación de servicios de inspección técnica de obra mediante la licitación pública 425-71-LP26.",
+     "puntos_atencion": [
+      "La asistencia a la visita a terreno es de carácter OBLIGATORIO (Documento: 02 Bases Administrativas Especiales EX-SAAM.pdf, Página: 2, Fragmento: \"La visita a terreno sera de caracter OBLIGATORIO y se realizara\")."
+     ],
+     "a_favor": [
+      "El presupuesto máximo disponible está claramente definido en $48.500.000.- impuestos incluidos (Documento: 02 Bases Administrativas Especiales EX-SAAM.pdf, Página: 1, Fragmento: \"El monto maximo disponible es de $48.500.000.- (cuarenta y ocho\")."
+     ],
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "datos_clave/1.1",
+     "ejecutado_en": "2026-12-06T01:21:44.869415+00:00",
+     "documentos_usados": 1,
+     "palabras_enviadas": 82,
+     "tokens_entrada": 916,
+     "tokens_salida": 503,
+     "error": null
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "estado": "listo",
+     "resumen": "Se licita la asesoría de fiscalización técnica de obras para el proyecto construcción macrourbanización PUH en Punta Arenas mediante la Licitación Pública N°11/2026, ID 638-21-LR26. La adjudicación recae en Oferente A por un valor ofertado de $452.173.913.- (cuatrocientos cincuenta y dos millones ciento setenta y tres mil novecentos trece pesos, impuestos incluidos). El plazo de ejecución de la consultoría es de 1.140 días corridos. La vigencia del contrato se extiende desde la total tramitación administrativa hasta el cumplimiento íntegro de las obligaciones y total aprobación de los productos. Respecto a los pagos imputados al presupuesto del año 2027, 2028 y 2029, estos solo procederán en la medida que exista disponibilidad presupuestaria.",
+     "objeto": "ASESORÍA DE FISCALIZACIÓN TÉCNICA DE OBRAS, PROYECTO CONSTRUCCIÓN MACROURBANIZACIÓN PUH, PUNTA ARENAS",
+     "puntos_atencion": [
+      "Los pagos imputados al presupuesto del año 2027, 2028, 2029 solo procederán en la medida que exista disponibilidad presupuestaria y se cumplan las condiciones previstadas para esos desembolsos.",
+      "El incumplimiento por parte del consultor dará derecho a SERVIU Regional para hacer efectiva la garantía y demás acciones sin forma de juicio."
+     ],
+     "a_favor": [
+      "Plazo amplio de ejecución de 1.140 días corridos.",
+      "Monto del contrato considerable de $452.173.913.- con impuestos incluidos."
+     ],
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "datos_clave/1.1",
+     "ejecutado_en": "2026-12-12T22:51:14.453364+00:00",
+     "documentos_usados": 0,
+     "palabras_enviadas": 0,
+     "tokens_entrada": 9109,
+     "tokens_salida": 576,
+     "error": null
+    }
+   ],
+   "datos_extraidos": [
+    {
+     "licitacion_codigo": "425-71-LP26",
+     "analisis_id": 1,
+     "tipo": "monto",
+     "etiqueta": "Monto",
+     "valor": "$48.500.000.-",
+     "detalle": {
+      "moneda": "CLP",
+      "naturaleza": "presupuesto_disponible"
+     },
+     "documento": "02 Bases Administrativas Especiales EX-SAAM.pdf",
+     "pagina": 1,
+     "fragmento": "El monto maximo disponible es de $48.500.000.- (cuarenta y ocho millones quinientos mil pesos), impuestos incluidos.",
+     "valor_corregido": null,
+     "corregido_por": null,
+     "corregido_en": null,
+     "descartado": false,
+     "confianza": null
+    },
+    {
+     "licitacion_codigo": "425-71-LP26",
+     "analisis_id": 1,
+     "tipo": "visita_terreno",
+     "etiqueta": "Visita a terreno (OBLIGATORIA)",
+     "valor": "12 de diciembre de 2026 a las 10:00 horas",
+     "detalle": {
+      "obligatoria": true,
+      "lugar": null
+     },
+     "documento": "02 Bases Administrativas Especiales EX-SAAM.pdf",
+     "pagina": 2,
+     "fragmento": "La visita a terreno sera de caracter OBLIGATORIO y se realizara el dia 12 de diciembre de 2026 a las 10:00 horas.",
+     "valor_corregido": null,
+     "corregido_por": null,
+     "corregido_en": null,
+     "descartado": false,
+     "confianza": null
+    },
+    {
+     "licitacion_codigo": "425-71-LP26",
+     "analisis_id": 1,
+     "tipo": "garantia",
+     "etiqueta": "Garantía: fiel_cumplimiento",
+     "valor": "5%",
+     "detalle": {
+      "vigencia": "24 meses"
+     },
+     "documento": "02 Bases Administrativas Especiales EX-SAAM.pdf",
+     "pagina": 2,
+     "fragmento": "5% del valor total del contrato, con vigencia de 24 meses.",
+     "valor_corregido": null,
+     "corregido_por": null,
+     "corregido_en": null,
+     "descartado": false,
+     "confianza": null
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "analisis_id": 2,
+     "tipo": "monto",
+     "etiqueta": "Monto",
+     "valor": "$452.173.913.-",
+     "detalle": {
+      "moneda": "CLP",
+      "naturaleza": null
+     },
+     "documento": "ACTA_DE_ADJUDICACIÓN_LP_11-2026.pdf",
+     "pagina": 2,
+     "fragmento": "Valor Ofertado\n:\n$452.173.913.-",
+     "valor_corregido": null,
+     "corregido_por": null,
+     "corregido_en": null,
+     "descartado": false,
+     "confianza": null
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "analisis_id": 2,
+     "tipo": "garantia",
+     "etiqueta": "Garantía: fiel_cumplimiento",
+     "valor": "549,38 Unidades de Fomento",
+     "detalle": {
+      "vigencia": null
+     },
+     "documento": "CONTRATO_LP_11_2026_FIRMADO.pdf",
+     "pagina": 3,
+     "fragmento": "OCTAVO: Se deja constancia que el consultor ha ingresado el Certificado de Fianza web N° W9199-024922, de fecha 13 de noviembre de 2026, por la cantidad de 549,38 Unidades de Fomento, emitido por la entidad financiera INGE S.A.G.R., RUT [RUT omitido], como Garantía por el Fiel Cumplimiento del Contrato.",
+     "valor_corregido": null,
+     "corregido_por": null,
+     "corregido_en": null,
+     "descartado": false,
+     "confianza": null
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "analisis_id": 2,
+     "tipo": "plazo",
+     "etiqueta": "Plazo de ejecución",
+     "valor": "1.140 DÍAS",
+     "detalle": null,
+     "documento": "ACTA_DE_ADJUDICACIÓN_LP_11-2026.pdf",
+     "pagina": 2,
+     "fragmento": "Plazo\n:\n1.140 DÍAS",
+     "valor_corregido": null,
+     "corregido_por": null,
+     "corregido_en": null,
+     "descartado": false,
+     "confianza": null
+    }
+   ],
+   "mensajes_chat": [
+    {
+     "licitacion_codigo": "425-71-LP26",
+     "pregunta": "¿Cuánto es la garantía de fiel cumplimiento y qué vigencia tiene?",
+     "respuesta": "La garantía de fiel cumplimiento es del 5% del valor total del contrato, con una vigencia de 24 meses (02 Bases Administrativas Especiales EX-SAAM.pdf, p. 2).",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 1,
+     "tokens_entrada": 427,
+     "tokens_salida": 45
+    },
+    {
+     "licitacion_codigo": "425-71-LP26",
+     "pregunta": "¿La visita a terreno es obligatoria?",
+     "respuesta": "Sí, la visita a terreno es de carácter obligatorio («(02 Bases Administrativas Especiales EX-SAAM.pdf, p. 2»).",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 1,
+     "tokens_entrada": 422,
+     "tokens_salida": 31
+    },
+    {
+     "licitacion_codigo": "425-71-LP26",
+     "pregunta": "¿Cuál es el plazo para entregar el informe final?",
+     "respuesta": "No encuentro eso en los documentos cargados.",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 1,
+     "tokens_entrada": 424,
+     "tokens_salida": 9
+    },
+    {
+     "licitacion_codigo": "425-71-LP26",
+     "pregunta": "¿Cuál es el monto máximo disponible?",
+     "respuesta": "El monto máximo disponible es de $48.500.000.- (cuarenta y ocho millones quinientos mil pesos), impuestos incluidos (02 Bases Administrativas Especiales EX-SAAM.pdf, p. 1).",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 1,
+     "tokens_entrada": 421,
+     "tokens_salida": 52
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "De que se trata esta licitacion, en dos frases?",
+     "respuesta": null,
+     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
+     "modelo": null,
+     "prompt_version": null,
+     "documentos_usados": 0,
+     "tokens_entrada": null,
+     "tokens_salida": null
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Quien se la adjudico y por que monto?",
+     "respuesta": null,
+     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
+     "modelo": null,
+     "prompt_version": null,
+     "documentos_usados": 0,
+     "tokens_entrada": null,
+     "tokens_salida": null
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Cuantos oferentes se presentaron y que puntaje obtuvo cada uno?",
+     "respuesta": null,
+     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
+     "modelo": null,
+     "prompt_version": null,
+     "documentos_usados": 0,
+     "tokens_entrada": null,
+     "tokens_salida": null
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Cual es el plazo de ejecucion del contrato?",
+     "respuesta": null,
+     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
+     "modelo": null,
+     "prompt_version": null,
+     "documentos_usados": 0,
+     "tokens_entrada": null,
+     "tokens_salida": null
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Cuanto paga el SERVIU por dia de atraso?",
+     "respuesta": null,
+     "error": "No hay documentos cargados para esta licitación. El chat solo responde con lo que esté en las bases, así que primero hay que cargarlas en Documentos.",
+     "modelo": null,
+     "prompt_version": null,
+     "documentos_usados": 0,
+     "tokens_entrada": null,
+     "tokens_salida": null
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "De que se trata esta licitacion, en dos frases?",
+     "respuesta": "Esta licitación se trata de la «ASESORÍA DE FISCALIZACIÓN TÉCNICA DE OBRAS, PROYECTO CONSTRUCCIÓN MACROURBANIZACIÓN PUH, PUNTA ARENAS» (CÓDIGO BIP N°: [RUT omitido], ID: 638-21-LR26) para el SERVIU Región de Magallanes y de la Antártica Chilena.\n\n«(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1)»",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12935,
+     "tokens_salida": 132
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Quien se la adjudico y por que monto?",
+     "respuesta": "La licitación fue adjudicada al oferente **Oferente A** (R.U.T. [RUT omitido]) por un monto ofertado de **$452.173.913.-** (cuatrocientos cincuenta y dos millones ciento setenta y tres mil novecientos trece pesos) (02.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9; ACTA_DE_ADJUDICACIÓN_LP_11-2026.pdf, p. 2; CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3). \n\nEl motivo de la adjudicación fue haber obtenido la puntuación total ponderada más alta con **85,20 puntos**, siendo considerada la propuesta más conveniente técnica y económicamente (02.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9).",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12933,
+     "tokens_salida": 241
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Cuantos oferentes se presentaron y que puntaje obtuvo cada uno?",
+     "respuesta": "Se presentaron **2 oferentes** y sus puntajes totales (puntuación total ponderada) fueron los siguientes:\n\n* **Oferente A**: 85,20 puntos.\n* **Oferente B**: 67,50 puntos.\n\n*(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1 y 9)*",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12936,
+     "tokens_salida": 103
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Cual es el plazo de ejecucion del contrato?",
+     "respuesta": "El plazo de ejecución del contrato es de **1.140 días corridos**, contados desde la total tramitación administrativa del acto que aprueba el presente contrato «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)».",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12932,
+     "tokens_salida": 61
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Cuanto paga el SERVIU por dia de atraso?",
+     "respuesta": "No encuentro eso en los documentos cargados.",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12935,
+     "tokens_salida": 9
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Lista TODOS los criterios de evaluacion con su ponderacion en porcentaje. Dame la tabla completa tal como aparece.",
+     "respuesta": "Basado en los documentos proporcionados, los criterios de evaluación y su respectiva ponderación en porcentaje son los siguientes (según la tabla de la página 2 de la *Acta de Evaluación*):\n\n| Criterio / Subcriterio | Valor subcriterio | Valor criterio |\n| :--- | :---: | :---: |\n| **A. Metodología y Plan de Trabajo** | – | **20%** |\n| **B. Experiencia Profesional** | – | |\n| Coordinador de proyecto | 25% | |\n| Asesor de Inspección (AFTO 1) | 25% | **30%** |\n| Asesor de Especialidad (AFTO 2) | 25% | |\n| Asesor de Topografía | 25% | |\n| **C. Entrevista técnica** | – | **20%** |\n| **D. Cumplimiento requisitos Formales** | – | **10%** |\n| **E. Sello Huella Chile** | – | **5%** |\n| **F. Sello Mujer Consultores** | – | **5%** |\n| **G. Oferta Económica** | – | **10%** |\n| **TOTAL GENERAL** | – | **100%** |\n\n«(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 2)»",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12944,
+     "tokens_salida": 326
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Dame el puntaje que obtuvo CADA oferente en CADA criterio de evaluacion, no solo el total. Formato tabla.",
+     "respuesta": "A continuación se presenta el puntaje obtenido por cada oferente en cada criterio de evaluación, según la tabla de la página 9 del Acta de Evaluación:\n\n| CRITERIO | (%) | PUNTAJE MÁXIMO | Oferente A | Oferente B |\n| :--- | :---: | :---: | :---: | :---: |\n| **A. METODOLOGÍA Y PLAN DE TRABAJO (MPT)** | 20% | 100 | 15,00 | 10,00 |\n| **B. EXPERIENCIA PROFESIONAL (EP)** | 30% | 100 | 26,25 | 13,50 |\n| **C. ENTREVISTA TÉCNICA (ET)** | 20% | 100 | 14,00 | 14,00 |\n| **D. CUMPLIMIENTO DE REQUISITOS FORMALES (CRF)** | 10% | 100 | 10,00 | 10,00 |\n| **E. SELLO HUELLA CHILE (SHC)** | 5% | 100 | 5,00 | 5,00 |\n| **F. SELLO MUJER CONSULTORES (SMC)** | 5% | 100 | 5,00 | 5,00 |\n| **G. PRECIO OFERTA ECONÓMICA (POE)** | 10% | 100 | 9,95 | 10,00 |\n| **TOTAL** | | | **85,20** | **67,50** |\n\n*(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9)*",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12949,
+     "tokens_salida": 431
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Hay un desglose itemizado de la oferta economica o del presupuesto, por partidas, profesionales, horas o meses? Si lo hay, transcribelo. Si no esta, dilo claramente.",
+     "respuesta": "No se encuentra en los documentos cargados un desglose itemizado de la oferta económica o del presupuesto por partidas, profesionales, horas o meses. Solo se indica el monto total ofertado por cada proponente en las actas y en el contrato (por ejemplo, el monto total del contrato es de $452.173.913) «(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9)», «(CONTRATO_LP_11_2026_FIRMADO.pdf, p. 3)».",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12961,
+     "tokens_salida": 131
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "pregunta": "Que plazo ofrecio cada oferente, y como se evaluo el plazo?",
+     "respuesta": "Según los documentos cargados, ambos oferentes ofrecieron el mismo plazo:\n\n* **Oferente A:** 1.140 días («(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1)»).\n* **Oferente B:** 1.140 días («(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 1)»).\n\nRespecto a cómo se evaluó el plazo, los documentos **no** contienen información sobre un criterio o puntaje de evaluación específico para el \"plazo ofertado\" dentro de la tabla de ponderación de criterios (A-G) de la evaluación técnica y económica («(2.-ACTA_DE_EVALUACION_LP11.2026.pdf, p. 9)»).",
+     "error": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "chat/1.0",
+     "documentos_usados": 5,
+     "tokens_entrada": 12938,
+     "tokens_salida": 199
+    }
+   ],
+   "evaluaciones": [
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "criterios": [
+      {
+       "codigo": "A",
+       "nombre": "METODOLOGÍA Y PLAN DE TRABAJO (MPT)",
+       "ponderacion": 20.0,
+       "fuente": {
+        "documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+        "pagina": 2,
+        "fragmento": "A. Metodología y Plan de Trabajo 20%"
+       }
+      },
+      {
+       "codigo": "B",
+       "nombre": "EXPERIENCIA PROFESIONAL (EP)",
+       "ponderacion": 30.0,
+       "fuente": {
+        "documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+        "pagina": 5,
+        "fragmento": "3.1.B. EXPERIENCIA PROFESIONAL – (EP) 30%"
+       }
+      },
+      {
+       "codigo": "C",
+       "nombre": "ENTREVISTA TÉCNICA (ET)",
+       "ponderacion": 20.0,
+       "fuente": {
+        "documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+        "pagina": 5,
+        "fragmento": "3.1.C. ENTREVISTA TÉCNICA (ET) - 20%"
+       }
+      },
+      {
+       "codigo": "D",
+       "nombre": "CUMPLIMIENTO REQUISITOS FORMALES (CRF)",
+       "ponderacion": 10.0,
+       "fuente": {
+        "documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+        "pagina": 7,
+        "fragmento": "3.1.D. CUMPLIMIENTO REQUISITOS FORMALES (CRF) 10%"
+       }
+      },
+      {
+       "codigo": "E",
+       "nombre": "SELLO HUELLA CHILE (SHC)",
+       "ponderacion": 5.0,
+       "fuente": {
+        "documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+        "pagina": 7,
+        "fragmento": "3.1.E. SELLO HUELLA CHILE (SHC) – 5%"
+       }
+      },
+      {
+       "codigo": "F",
+       "nombre": "SELLO MUJER CONSULTORES (SMC)",
+       "ponderacion": 5.0,
+       "fuente": {
+        "documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+        "pagina": 8,
+        "fragmento": "3.1.F. SELLO MUJER CONSULTORES (SMC) – 5%"
+       }
+      },
+      {
+       "codigo": "G",
+       "nombre": "PRECIO OFERTA ECONÓMICA (POE)",
+       "ponderacion": 10.0,
+       "fuente": {
+        "documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+        "pagina": 8,
+        "fragmento": "3.1.G. EVALUACIÓN PRECIO DE LA OFERTA ECONÓMICA – (POE)"
+       }
+      }
+     ],
+     "formula_precio": "POE = 100*(1- [(Oferta x - Oferta Menor) / (Oferta Menor)])",
+     "observaciones": null,
+     "modelo": "gemini-3.5-flash-lite",
+     "prompt_version": "evaluacion_comparativa/1.0",
+     "error": null,
+     "extraido_en": "2026-12-12T23:03:28.972455+00:00"
+    }
+   ],
+   "ofertas_evaluadas": [
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "nombre": "Oferente A",
+     "adjudicado": true,
+     "monto_ofertado": 452173913,
+     "plazo_ofertado": "1.140 días",
+     "puntaje_total": 85.2,
+     "puntajes": {
+      "A": 15.0,
+      "B": 26.25,
+      "C": 14.0,
+      "D": 10.0,
+      "E": 5.0,
+      "F": 5.0,
+      "G": 9.95
+     },
+     "fuente_documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+     "fuente_pagina": 9,
+     "fuente_fragmento": "Oferente A obtiene una puntuación total de 85,20 puntos"
+    },
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "nombre": "Oferente B",
+     "adjudicado": false,
+     "monto_ofertado": 450000000,
+     "plazo_ofertado": "1.140 días",
+     "puntaje_total": 67.5,
+     "puntajes": {
+      "A": 10.0,
+      "B": 13.5,
+      "C": 14.0,
+      "D": 10.0,
+      "E": 5.0,
+      "F": 5.0,
+      "G": 10.0
+     },
+     "fuente_documento": "2.-ACTA_DE_EVALUACION_LP11.2026.pdf",
+     "fuente_pagina": 9,
+     "fuente_fragmento": "Oferente B | 67,50"
+    }
+   ],
+   "cuadros_de_ofertas": [
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "estado": "ok",
+     "mensaje": "",
+     "ofertas": [
+      {
+       "proveedor": "Oferente A.",
+       "total": 452173913,
+       "estado": "Aceptada",
+       "anexos": [
+        "económicos",
+        "técnicos"
+       ]
+      },
+      {
+       "proveedor": "Oferente B",
+       "total": 450000000,
+       "estado": "Aceptada",
+       "anexos": [
+        "económicos",
+        "técnicos"
+       ]
+      }
+     ],
+     "lineas": [
+      {
+       "numero": 1,
+       "nombre": "Asesorías en gestión de proyectos",
+       "cantidad": "1",
+       "especificaciones": "Contratación de servicios de Asesoría de Fiscalización Técnica de Obra (AFTO) para brindar apoyo técnico especializado a la Inspección Fiscal en las funciones de fiscalización, control de calidad, revisión de estados de pago y control de plazos durante la",
+       "precios": [
+        {
+         "proveedor": "Oferente A.",
+         "cantidad": "1",
+         "precio_unitario": 452173913,
+         "moneda": "$",
+         "monto": 452173913
+        },
+        {
+         "proveedor": "Oferente B",
+         "cantidad": "1",
+         "precio_unitario": 450000000,
+         "moneda": "$",
+         "monto": 450000000
+        }
+       ]
+      }
+     ],
+     "recortes_personales": 2,
+     "traido_en": "2026-12-12T23:25:27.817608+00:00"
+    }
+   ],
+   "notas_decision": [
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "criterio_codigo": "experiencia",
+     "nota": 75.0,
+     "comentario": "Cumplimos la experiencia minima; falta acreditar topografo"
+    }
+   ],
+   "decisiones_licitacion": [
+    {
+     "licitacion_codigo": "638-21-LR26",
+     "decision": "descartar",
+     "motivo": "Ya cerro y la adjudico otro; se guarda solo para estudiar precios",
+     "nota_al_decidir": 61.3,
+     "cobertura_al_decidir": 65.0,
+     "decidido_en": "2026-12-13T00:18:22.407044+00:00"
+    }
+   ]
+  },
+  "equipo": {
+   "trabajadores": [
+    {
+     "nombre": "Apoyo administrativo",
+     "rol": "Administración",
+     "activo": true,
+     "asignado": true
+    },
+    {
+     "nombre": "Coordinador de contratos",
+     "rol": "Coordinación",
+     "activo": true,
+     "asignado": true
+    },
+    {
+     "nombre": "Profesional AFTO 1",
+     "rol": "AFTO",
+     "activo": true,
+     "asignado": false
+    },
+    {
+     "nombre": "Profesional AFTO 2",
+     "rol": "AFTO",
+     "activo": true,
+     "asignado": false
+    },
+    {
+     "nombre": "Topógrafo",
+     "rol": "Topografía",
+     "activo": true,
+     "asignado": false
+    }
+   ],
+   "caja": {
+    "monto": 60000000,
+    "meses_sin_cobrar": 2,
+    "notas": "Simulada para probar la matriz"
+   }
+  }
+ }
 }

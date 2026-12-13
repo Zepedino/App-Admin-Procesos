@@ -27,21 +27,13 @@ def _manifiestos() -> list[Modulo]:
     from backend.modulos.m1_radar import MODULO as m1
     from backend.modulos.m2_documentos import MODULO as m2
     from backend.modulos.m3_analisis import MODULO as m3
+    from backend.modulos.m4_pipeline import MODULO as m4
 
-    construidos = [m0, m1, m2, m3]
+    construidos = [m0, m1, m2, m3, m4]
 
     # Módulos aún no construidos. Se declaran para que el sistema muestre el
     # mapa completo y no se pueda confundir "no existe" con "no lo encuentro".
     planificados = [
-        Modulo(
-            id="m4_pipeline",
-            nombre="Pipeline, calendario y capacidad",
-            descripcion="Kanban del ciclo de vida, calendario único exportable y simulador de capacidad.",
-            fase=1,
-            estado=EstadoModulo.PLANIFICADO,
-            requisitos=tuple(f"RF-4.{i}" for i in range(1, 6)),
-            depende_de=("m1_radar",),
-        ),
         Modulo(
             id="m5_adjudicacion",
             nombre="Adjudicación y puesta en marcha",

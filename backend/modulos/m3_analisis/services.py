@@ -32,7 +32,7 @@ from backend.modulos.m3_analisis.models import (
     TipoDato,
 )
 from backend.nucleo.auditoria import registrar
-from backend.nucleo.catalogo import buscar
+from backend.nucleo.catalogo import buscar, listar
 from backend.nucleo.contexto import actor_o_sistema
 from backend.nucleo.errors import DatoSensibleBloqueado
 from backend.nucleo.eventos import BUS, Eventos
@@ -875,6 +875,15 @@ def datos_para_la_matriz(s: Session, codigo: str) -> dict:
     if portal:
         datos["reclamos_pago_12m"] = portal.datos.get("reclamos_pago_12m")
 
+    # Capacidad y caja son de M4. Si no hay equipo cargado el catálogo
+    # devuelve None y los criterios lo dirán, en vez de puntuar un cero.
+    equipo = buscar("capacidad_equipo", "equipo")
+    if equipo:
+        datos["personas_libres"] = equipo.datos.get("libres")
+        datos["personas_activas"] = equipo.datos.get("activos")
+        datos["personas_necesarias"] = equipo.datos.get("necesita")
+        datos["caja_disponible"] = equipo.datos.get("caja_disponible")
+
     # Lo que la IA sacó de las bases pisa al dato de la API: el monto real
     # suele estar solo en las bases, y el plazo nunca viene por API.
     for d in datos_de(s, codigo):
@@ -1009,3 +1018,148 @@ def decidir(
         extra={"codigo": codigo, "decision": decision, "nota": fila.nota_al_decidir},
     )
     return fila
+
+
+# --- Ranking por tramos -----------------------------------------------------
+#
+# Ranquear las 136 juntas no sirve: el criterio de monto hace que las grandes
+# salgan siempre arriba y el orden deja de decir nada. Se compara DENTRO del
+# tramo, que es como se decide de verdad — una consultoria de 3 meses no
+# compite por los mismos recursos que una de tres años.
+
+#: (tope en pesos, etiqueta). El ultimo tramo no tiene tope.
+TRAMOS = (
+    (50_000_000, "Hasta $50 millones"),
+    (200_000_000, "$50 a $200 millones"),
+    (500_000_000, "$200 a $500 millones"),
+    (None, "Más de $500 millones"),
+)
+SIN_MONTO = "Sin monto publicado"
+
+
+def tramo_de(monto: float | None) -> str:
+    if not monto:
+        return SIN_MONTO
+    for tope, etiqueta in TRAMOS:
+        if tope is None or monto < tope:
+            return etiqueta
+    return TRAMOS[-1][1]
+
+
+@dataclass(slots=True)
+class FilaRanking:
+    codigo: str
+    titulo: str
+    organismo: str
+    monto: float | None
+    dias_para_cierre: int | None
+    nota: float | None
+    cobertura: float
+    recomendacion: str
+    decision: str = ""
+
+    @property
+    def abierta(self) -> bool:
+        return self.dias_para_cierre is not None and self.dias_para_cierre >= 0
+
+
+def rankear(s: Session, *, solo_abiertas: bool = True) -> dict[str, list[FilaRanking]]:
+    """Puntúa todas las licitaciones y las agrupa por tramo de monto.
+
+    Los datos que son iguales para todas —equipo, caja, competencia típica— se
+    leen UNA vez y no 136. Sin eso, el ranking tardaba lo suficiente como para
+    que nadie lo abriera dos veces.
+    """
+    m = matriz_activa(s)
+    if m is None:
+        return {}
+
+    criterios = [
+        filtro.Criterio(
+            codigo=c.codigo,
+            nombre=c.nombre,
+            peso=c.peso,
+            regla=c.regla,
+            parametros=c.parametros or {},
+        )
+        for c in criterios_de(s, m.id)
+    ]
+
+    comunes: dict = {"oferentes_tipicos": _oferentes_tipicos(s, None)}
+    equipo = buscar("capacidad_equipo", "equipo")
+    if equipo:
+        comunes.update(
+            personas_libres=equipo.datos.get("libres"),
+            personas_activas=equipo.datos.get("activos"),
+            personas_necesarias=equipo.datos.get("necesita"),
+            caja_disponible=equipo.datos.get("caja_disponible"),
+        )
+
+    # Lo propio de cada licitación, también en una pasada por tabla.
+    extra: dict[str, dict] = {}
+    for d in s.execute(select(DatoExtraido).where(DatoExtraido.descartado.is_(False))).scalars():
+        crudo = d.valor_corregido or d.valor or ""
+        valor = filtro.numero_chileno(crudo)
+        if valor is None:
+            continue
+        propio = extra.setdefault(d.licitacion_codigo, {})
+        if d.tipo == TipoDato.MONTO and filtro.esta_en_pesos(crudo):
+            propio["monto"] = valor
+        if d.tipo == TipoDato.PLAZO:
+            propio["plazo_ejecucion_dias"] = valor
+
+    reclamos: dict[str, int | None] = {}
+    for f in listar("ficha_portal") or []:
+        reclamos[f.clave] = f.datos.get("reclamos_pago_12m")
+
+    manuales_por_codigo: dict[str, dict[str, float]] = {}
+    for n in s.execute(select(NotaDecision)).scalars():
+        manuales_por_codigo.setdefault(n.licitacion_codigo, {})[n.criterio_codigo] = n.nota
+
+    decisiones = {
+        d.licitacion_codigo: d.decision
+        for d in s.execute(select(DecisionLicitacion)).scalars()
+    }
+
+    grupos: dict[str, list[FilaRanking]] = {}
+    for ficha in listar("licitacion") or []:
+        dias = _dias_hasta(ficha.datos.get("fecha_cierre"))
+        if solo_abiertas and (dias is None or dias < 0):
+            continue
+
+        datos = {
+            **comunes,
+            "codigo": ficha.clave,
+            "monto": ficha.datos.get("monto_estimado"),
+            "dias_para_cierre": dias,
+            "puntaje_radar": ficha.datos.get("puntaje_radar"),
+            "palabras_radar": ficha.datos.get("palabras_radar") or [],
+            "reclamos_pago_12m": reclamos.get(ficha.clave),
+            **extra.get(ficha.clave, {}),
+        }
+        r = filtro.evaluar(
+            criterios,
+            datos,
+            manuales_por_codigo.get(ficha.clave),
+            umbral_conviene=m.umbral_conviene,
+            umbral_descarta=m.umbral_descarta,
+        )
+        fila = FilaRanking(
+            codigo=ficha.clave,
+            titulo=ficha.titulo,
+            organismo=ficha.datos.get("organismo") or "",
+            monto=datos["monto"],
+            dias_para_cierre=dias,
+            nota=r.nota_final,
+            cobertura=r.cobertura,
+            recomendacion=r.recomendacion,
+            decision=decisiones.get(ficha.clave, ""),
+        )
+        grupos.setdefault(tramo_de(fila.monto), []).append(fila)
+
+    for filas in grupos.values():
+        filas.sort(key=lambda f: (f.nota is None, -(f.nota or 0)))
+
+    # Orden de los tramos: de mayor a menor, y los sin monto al final.
+    orden = [e for _, e in reversed(TRAMOS)] + [SIN_MONTO]
+    return {e: grupos[e] for e in orden if e in grupos}

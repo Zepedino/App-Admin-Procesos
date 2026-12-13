@@ -180,6 +180,56 @@ def _regla_encaje(datos: dict, p: dict) -> tuple[float | None, str]:
     return round(float(puntaje) * TOPE, 1), f"Encaje con el perfil: {detalle}."
 
 
+def _regla_capacidad(datos: dict, p: dict) -> tuple[float | None, str]:
+    libres = datos.get("personas_libres")
+    if libres is None:
+        return None, (
+            "No hay equipo cargado. Añade a la gente en Equipo y este criterio "
+            "se puntúa solo."
+        )
+    necesita = float(p.get("necesita") or datos.get("personas_necesarias") or 1)
+    activos = datos.get("personas_activas")
+    if libres <= 0:
+        return 0.0, f"Nadie libre de {activos} personas activas."
+
+    # Por debajo de lo que pide, no alcanza: 0 a 50. Con lo justo ya se puede
+    # tomar pero sin colchón: 70. Con el doble o más: 100. El escalón en 70
+    # es a propósito — "se puede" y "no se puede" no son un continuo.
+    if libres < necesita:
+        nota = round(_rampa(float(libres), 0, necesita) * 0.5, 1)
+    else:
+        nota = round(70 + _rampa(float(libres), necesita, necesita * 2) * 0.3, 1)
+
+    gente = "persona libre" if libres == 1 else "personas libres"
+    return nota, (
+        f"{libres} {gente} de {activos} activas; esta licitación pide "
+        f"{necesita:.0f}."
+    )
+
+
+def _regla_caja(datos: dict, p: dict) -> tuple[float | None, str]:
+    """Cuánto hay que financiar antes de cobrar el primer estado de pago."""
+    caja = datos.get("caja_disponible")
+    if not caja:
+        return None, (
+            "No hay caja disponible configurada. Ponla en Equipo para que este "
+            "criterio se puntúe solo."
+        )
+    monto = datos.get("monto")
+    if not monto:
+        return None, "Sin monto no se puede comparar contra la caja."
+    meses = float(p.get("meses_sin_cobrar") or 2)
+    plazo = float(datos.get("plazo_ejecucion_dias") or 365)
+    # Lo que hay que poner de bolsillo antes del primer pago.
+    adelanto = float(monto) * (meses * 30) / max(plazo, 30)
+    holgura = float(caja) / adelanto if adelanto else 0
+    nota = _rampa(holgura, 0.5, 2.0)
+    return nota, (
+        f"Hay que financiar unos ${adelanto:,.0f} antes de cobrar "
+        f"({meses:.0f} meses) y la caja es ${caja:,.0f}."
+    ).replace(",", ".")
+
+
 #: Reglas disponibles. Añadir una es añadir una función y una línea aquí.
 REGLAS = {
     "monto": _regla_monto,
@@ -188,6 +238,8 @@ REGLAS = {
     "reclamos_pago": _regla_reclamos_pago,
     "competencia": _regla_competencia,
     "encaje_tecnico": _regla_encaje,
+    "capacidad": _regla_capacidad,
+    "caja": _regla_caja,
 }
 
 

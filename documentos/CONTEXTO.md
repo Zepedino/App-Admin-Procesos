@@ -252,10 +252,10 @@ ticket**.
 | Módulo | Fase | Estado | Qué falta |
 |---|---|---|---|
 | **M0 Procesos** | 0 | **parcial** | Editor de procedimientos en la UI, seguimiento de cambios normativos |
-| **M1 Radar** | 1 | **parcial** | Geocodificación para el criterio de distancia, enganche con M2 |
-| M2 Fichas y anexos | 1 | planificado | **Bloqueado:** revisar términos de uso del portal |
-| M3 Análisis IA y scoring | 2 | planificado | **Bloqueado:** criterios reales de Daniela |
-| M4 Pipeline y calendario | 1 | planificado | Los datos de fechas ya se guardan; falta la vista |
+| **M1 Radar** | 1 | **parcial** | Geocodificación para el criterio de distancia |
+| **M2 Fichas y anexos** | 1 | **parcial** | OCR para los escaneados; el resto funciona |
+| **M3 Análisis IA y decisión** | 2 | **parcial** | Tabla de multas (RF-3.2); calibrar pesos con Daniela |
+| **M4 Pipeline y capacidad** | 1 | **parcial** | Solo la capacidad, y mirando totales, no fechas. Falta el kanban y el calendario |
 | M5 Adjudicación | 3 | planificado | **Bloqueado:** qué hacen hoy en los primeros 10 días |
 | M6 Pagos y caja | 3 | planificado | **Bloqueado:** ¿SERVIU y Servicio de Salud son dos clientes? |
 | M7 Multas | 3 | planificado | — |
@@ -277,7 +277,7 @@ python iniciar.py
 ```
 
 El lanzador crea el entorno, instala dependencias, genera `.env`, aplica
-migraciones, carga 134 licitaciones reales de `datos_demo/` y abre el navegador.
+migraciones, carga 136 licitaciones reales de `datos_demo/` y abre el navegador.
 Primera vez: 1-2 minutos. Después: 5 segundos.
 
 ### Comandos de operación
@@ -304,12 +304,17 @@ mensaje rebotó).
 
 ## 9. Lo que bloquea el avance
 
-**Preguntas para Daniela** (las tres primeras bloquean módulos completos):
+**Preguntas para Daniela** (la 2 y la 3 bloquean módulos completos):
 
-1. **¿Cuáles son sus criterios reales para postular?** El PRD la llama «la
-   conversación más valiosa del proyecto». Bloquea M3. Ahora hay material
-   concreto: 134 licitaciones reales que puede marcar sí/no, que funciona mucho
-   mejor que preguntarle los criterios en abstracto.
+1. **¿Cuáles son sus criterios reales para postular, y con qué peso?** El PRD
+   la llama «la conversación más valiosa del proyecto». **Ya no bloquea M3:**
+   la matriz existe, viene con 10 criterios cargados y los pesos se editan en
+   pantalla. Lo que falta es calibración, y hay material concreto para hacerla
+   —136 licitaciones reales— que funciona mucho mejor que preguntarle los
+   criterios en abstracto.
+   Dos supuestos que conviene confirmar con ella: que **una licitación necesita
+   una persona** (de ahí sale la nota de capacidad) y que se trabajan **dos
+   meses antes de cobrar** el primer estado de pago (de ahí la de caja).
 2. **¿Qué hacen hoy en los primeros 10 días tras ganar?** Bloquea M5.
 3. **¿SERVIU y Servicio de Salud son dos clientes distintos?** El levantamiento
    menciona al Servicio de Salud pagando a 90 días, pero el resto apunta al
@@ -325,7 +330,12 @@ mensaje rebotó).
 - **Respaldos.** Supabase respalda la base; los archivos de `datos/` no, porque
   el disco de Render es efímero. Al activar M2 hay que mover el almacenamiento a
   S3 o Supabase Storage.
-- **Revisar los términos de uso del portal** antes de activar el scraper.
+- **Caja y margen son valores a mano.** La caja se configura en la pantalla de
+  equipo para poder simular; el margen se puntúa a mano a propósito, porque
+  simularlo daría una nota que parece información y no lo es. Los dos pasan a
+  automáticos cuando existan M6 y M8, **sin cambiar la matriz**: hay un
+  mecanismo que asciende un criterio manual en cuanto aparece su fuente, y ya
+  se usó cuando la capacidad pasó a automática al construirse M4.
 
 ---
 
@@ -333,15 +343,24 @@ mensaje rebotó).
 
 En orden de valor sobre esfuerzo:
 
-1. **Calibrar el perfil con Daniela** sobre las 134 reales. Desbloquea M3 y
-   mejora el radar de inmediato. No requiere código.
-2. **M2 — descarga de bases y anexos.** El módulo que más tiempo ahorra según el
-   PRD. No depende del ticket (usa la ficha pública). Requiere antes el punto de
-   términos de uso.
-3. **M4 — calendario y pipeline.** Los datos ya están guardados; falta la vista.
-   Barato y visible.
-4. **Autenticación.** Necesaria antes de que esto corra con datos reales de
-   multas o remuneraciones.
+1. **Calibrar la matriz y el perfil con Daniela** sobre las 136 reales. Ya no
+   requiere código: los criterios vienen cargados y los pesos se editan en
+   pantalla. Mostrarle casos concretos funciona mucho mejor que preguntarle
+   sus criterios en abstracto.
+2. **Seguimiento automático de adjudicaciones.** Lo más barato que queda con
+   más valor: quién ganó, por cuánto y contra cuántos sale de la API que ya se
+   usa, sin scraping y sin IA. Es lo que calibra el precio de la oferta.
+3. **Más actas de evaluación.** La pantalla de competencia necesita volumen
+   para mostrar patrones; con una sola acta ya es informativa, con quince
+   sirve para decidir dónde invertir en la propuesta.
+4. **Trabajar 8-12 licitaciones de punta a punta.** Hoy solo 2 de 136 tienen
+   documentos y análisis. No es construir: es usar el sistema para que las
+   pantallas tengan historia.
+5. **Autenticación.** Necesaria antes de que esto corra con datos reales de
+   multas o remuneraciones. La matriz de permisos existe y está probada; falta
+   el inicio de sesión que la active.
+6. **OCR**, si aparecen bases escaneadas cuyo texto haga falta buscar. No es
+   urgente: Gemini ya las lee enviando el PDF directo.
 
 ---
 

@@ -284,13 +284,20 @@ pone una nota de 0 a 100 con una recomendación.
 |---|---|---|
 | Encaje técnico | 20 % | Automático — puntaje del radar |
 | Monto | 15 % | Automático — API o bases |
-| Tiempo para preparar la oferta | 10 % | Automático — días hasta el cierre |
-| Plazo de ejecución | 5 % | Automático — de las bases |
-| El organismo paga a tiempo | 10 % | Automático — reclamos de la ficha del portal |
-| Competencia esperada | 10 % | Automático — cuadros de ofertas leídos |
 | Experiencia exigida vs la que hay | 15 % | **Lo pone una persona** |
-| Capacidad disponible en el periodo | 10 % | **Lo pone una persona** |
+| Tiempo para preparar la oferta | 10 % | Automático — días hasta el cierre |
+| El organismo paga a tiempo | 10 % | Automático — reclamos de la ficha del portal |
+| Capacidad disponible | 10 % | Automático — gente libre en el equipo |
+| Competencia esperada | 5 % | Automático — cuadros de ofertas leídos |
+| Plazo de ejecución | 5 % | Automático — de las bases |
+| Caja para aguantar hasta cobrar | 5 % | Automático — caja configurada |
 | Margen esperado | 5 % | **Lo pone una persona** |
+
+**Ocho de los diez se puntúan solos.** Dos empezaron pidiéndose a mano y
+dejaron de hacerlo cuando apareció su fuente: la capacidad, al construirse la
+pantalla de equipo, y la caja, al poderse configurar. El sistema las ascendió
+solo, sin tocar los pesos — **la fuente del dato es del sistema, el peso es de
+la empresa.**
 
 Los pesos son los del PRD, no los de la empresa: **hay que ajustarlos con
 Daniela**. Se cambian desde la pantalla, sin tocar código, y las notas se
@@ -342,7 +349,90 @@ falta es la fuente que lo alimente.
 
 ---
 
-## 7. Chat sobre una licitación
+## 7. Ranking: cuáles mirar primero, por tramo
+
+Las licitaciones puntuadas y ordenadas, **agrupadas por tramo de monto**.
+
+Ranquear todo junto no sirve, y esto no es un detalle de presentación: el
+criterio de monto hace que las grandes salgan siempre arriba y el orden deja
+de decir nada. Una consultoría de tres meses y una de tres años no compiten
+por los mismos recursos, así que **se comparan dentro de su tramo**.
+
+| Tramo | Licitaciones | Mejor nota |
+|---|---|---|
+| Más de $500 millones | 3 | 65,1 |
+| $200 a $500 millones | 3 | 77,7 |
+| $50 a $200 millones | 9 | 52,2 |
+| Hasta $50 millones | 28 | 42,9 |
+| Sin monto publicado | 93 | 57,1 |
+
+### El tramo más grande es «sin monto», y no es un error
+
+93 de 136. Es la misma causa de siempre: **la API no entrega el monto en 7 de
+cada 10 licitaciones**. Meterlas en el tramo más bajo las haría competir
+contra las pequeñas de verdad, así que van aparte. Al cargar sus bases, el
+monto aparece y cada una se mueve a su tramo real.
+
+### La cobertura va al lado de la nota, siempre
+
+Un 80 que cubre el 40 % de los pesos dice mucho menos que un 65 que cubre el
+90 %. La nota sola invita a confiar en ella; con la cobertura al lado, se ve
+cuánto sustento tiene.
+
+El ranking de las 136 se calcula en **0,19 segundos**, porque lo que es igual
+para todas —equipo, caja, competencia típica— se lee una vez y no 136.
+
+---
+
+## 8. Equipo y capacidad: ¿hay con quién tomarla?
+
+En este rubro una licitación suele necesitar **una persona**. Así que la
+capacidad no es un cálculo fino de horas: es cuánta gente activa está libre.
+
+| Qué se ve | Para qué |
+|---|---|
+| Quién está en el equipo, con su rol | Saber con qué se cuenta |
+| Quién está libre y quién en un contrato | De aquí sale la nota de capacidad |
+| Caja disponible y meses antes de cobrar | De aquí sale la nota de caja |
+
+Antes de esta pantalla, la capacidad **se pedía a mano teniendo el dato**, que
+es justo lo que no hay que hacer. Al conectarla, la nota de una licitación real
+pasó de cubrir el 65 % de los pesos a cubrir el **75 %**.
+
+### Qué datos se guardan de la propia gente, y cuáles no
+
+Solo **nombre, rol y estado**. No hay dónde poner RUT, sueldo, dirección ni
+teléfono: la tabla no tiene esos campos, y hay una prueba que falla si
+alguien los agrega.
+
+Dos razones, y las dos importan:
+
+1. Los **costos de personal son de Gerencia**. Si no están en esta tabla, no
+   hay que proteger el acceso a esta pantalla.
+2. Es la **única tabla del sistema con personas de la propia empresa**.
+   Manteniéndola pobre, no importa si alguien la exporta a Excel o la deja
+   abierta en una presentación.
+
+**Nada de aquí llega nunca a la IA.** La capacidad viaja al resto del sistema
+como tres números —total, activos, libres—, nunca como nombres. Hay una prueba
+que lo comprueba.
+
+### La caja es un número a mano, a propósito
+
+El flujo de caja real es un módulo que todavía no existe. Mientras tanto, este
+valor permite **simular** la decisión: cuánto hay que financiar antes de cobrar
+el primer estado de pago.
+
+Puesta en $60 millones, una licitación de $452 millones a 1.140 días exige
+financiar unos $23,8 millones antes del primer pago. El sistema lo dice así, y
+no como un número suelto.
+
+**Cero significa «sin configurar», no «no hay plata»**: el criterio dice «sin
+dato» en vez de puntuar cero. No es lo mismo no tener caja que no haberlo dicho.
+
+---
+
+## 9. Chat sobre una licitación
 
 Se elige una licitación y se le pregunta en lenguaje normal. Responde **solo con
 los documentos cargados** y cita documento y página.
@@ -363,7 +453,7 @@ que no sabe.
 
 ---
 
-## 8. Procesos documentados
+## 10. Procesos documentados
 
 El problema de origen del levantamiento era que los procesos no estaban escritos.
 
@@ -375,7 +465,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 9. Lo que protege al usuario
+## 11. Lo que protege al usuario
 
 | Protección | Cómo funciona |
 |---|---|
@@ -390,7 +480,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 10. La base de datos del sistema
+## 12. La base de datos del sistema
 
 Todo lo anterior se apoya en un único modelo de datos. El modelo lo diseñó
 Carlos Zepeda, como parte de la aplicación conjunta que desarrolla junto a
@@ -399,7 +489,7 @@ sin pisarse y que nada se digite dos veces.
 
 | Qué tiene | Detalle |
 |---|---|
-| **25 tablas, 359 campos** | Licitaciones, organismos, anexos y sus versiones, consultas al portal, análisis, datos extraídos, evaluaciones y ofertas comparadas, cuadro de ofertas del portal, matriz de decisión con sus criterios, notas y decisiones, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
+| **27 tablas, 377 campos** | Licitaciones, organismos, anexos y sus versiones, consultas al portal, análisis, datos extraídos, evaluaciones y ofertas comparadas, cuadro de ofertas del portal, matriz de decisión con sus criterios, notas y decisiones, chat, perfiles de interés, procedimientos, revisiones, auditoría, cuota y caché de la API |
 | Esquema versionado | Cada cambio del modelo queda como migración. Una instalación nueva y una que ya tenía datos terminan con el mismo esquema, sin tocar nada a mano |
 | El mismo código, dos motores | SQLite para trabajar en un computador sin instalar nada; PostgreSQL para producción |
 | Fechas siempre en la misma zona | Las fechas se guardan y se comparan en UTC |
@@ -428,11 +518,53 @@ sincronización.
 ## Cómo se usa
 
 **Doble clic en `Iniciar aplicacion.bat`.** El lanzador prepara el entorno,
-instala lo necesario, crea la base de datos, carga 134 licitaciones reales de
-ejemplo y abre el navegador. La primera vez tarda uno o dos minutos; después,
-cinco segundos.
+instala lo necesario, crea la base de datos, carga los datos de ejemplo y abre
+el navegador. La primera vez tarda uno o dos minutos; después, cinco segundos.
 
 No hace falta escribir ningún comando.
+
+### Todas las pantallas abren con contenido
+
+Una instalación nueva no arranca vacía. Se cargan **136 licitaciones reales**
+más 38 filas de trabajo ya hecho, y se verificó pantalla por pantalla —doce de
+doce— sobre una base creada desde cero:
+
+| Pantalla | Qué trae |
+|---|---|
+| Licitaciones y bandeja | 136 licitaciones reales, 32 organismos |
+| Documentos | El índice, con dónde hay archivos y dónde no |
+| Análisis y chat | 2 licitaciones analizadas y **18 preguntas con su respuesta** |
+| Competencia | Un acta leída, con los puntajes de los dos oferentes |
+| Ranking | Los cinco tramos poblados |
+| Matriz de decisión | Los 10 criterios, con una decisión registrada |
+| Equipo y caja | 5 personas con sus roles y la caja simulada |
+
+El historial de chat se guarda **por licitación**, así que al abrir una ficha
+se ve lo que ya se preguntó sobre ella.
+
+### Qué no va al repositorio, y por qué
+
+Los **archivos** de los anexos no se versionan: son casi 10 MB y contienen
+RUT, domicilio y certificados de título de terceros —el portal publica los
+anexos de los competidores—. Lo derivado de ellos sí va, porque no arrastra
+nada de eso: el análisis, los datos extraídos y las citas son texto.
+
+Y antes de versionarlo, todo pasa por el mismo filtro:
+
+| Qué | Cómo queda |
+|---|---|
+| RUT de personas | Enmascarados, con y sin puntos |
+| RUT de organismos del Estado | **Se conservan**: identifican a la contraparte |
+| Oferentes que son personas naturales | «Oferente A», «Oferente B»… |
+| Oferentes que son empresas | **Conservan su nombre**: es institucional |
+| Funcionarios a cargo | Omitidos |
+
+El seudónimo se aplica **por patrón y no por reemplazo literal**, porque el
+mismo oferente aparece escrito de tres formas distintas según de dónde salió
+el dato: «Gonzalo A.» en el cuadro del portal, el nombre completo en el acta y
+otra variante en el resumen. Reemplazar la cadena exacta dejaba pasar las
+demás — es el error que cometió la primera versión, y hay cinco pruebas que
+ahora lo impiden.
 
 ---
 
@@ -440,21 +572,25 @@ No hace falta escribir ningún comando.
 
 **Operativo:** radar, descarga automática de anexos desde el portal, documentos,
 análisis con IA, comparación de ofertas y competencia, matriz de decisión
-go/no-go, chat, procesos documentados.
-**191 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
+go/no-go, ranking por tramos, equipo y capacidad, chat, procesos documentados.
+**233 pruebas automáticas**, incluidas las que impiden romper la arquitectura.
 
 **Lo que falta, y por qué:**
 
 | Pendiente | Qué lo bloquea |
 |---|---|
-| Puntaje automático go/no-go | Hacen falta los criterios reales de postulación de la gerencia |
 | Plan de puesta en marcha al ganar | Hace falta saber qué se hace hoy en los primeros 10 días |
 | Flujo de caja y estados de pago | Hace falta aclarar si SERVIU y Servicio de Salud son dos clientes |
 | Registro de multas | Siguiente fase |
 | Control de acceso por usuario | La matriz de permisos existe y está probada; falta el inicio de sesión |
 
-**Las tres primeras no son problemas técnicos**: son decisiones de negocio que
+**Las dos primeras no son problemas técnicos**: son decisiones de negocio que
 hay que tomar antes de programarlas. Construirlas sin esa información daría un
 sistema que no se usa.
+
+El puntaje go/no-go ya **no** está en esta lista: la matriz existe, viene
+cargada y se ajusta en pantalla. Lo que queda ahí es calibración, no
+construcción — sentarse con Daniela a mover los pesos sobre licitaciones
+reales, que es bastante más útil que preguntarle sus criterios en abstracto.
 
 

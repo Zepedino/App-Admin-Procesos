@@ -1,0 +1,123 @@
+{% extends "base/base.html" %}
+
+{% block subtitulo %}
+  <p class="suave">
+    Las licitaciones puntuadas con la
+    <a href="/analisis/matriz/criterios">matriz de decisión</a>, comparadas
+    <strong>dentro de su tramo de monto</strong>. Juntas no sirve: las grandes
+    saldrían siempre arriba y el orden dejaría de decir nada.
+  </p>
+{% endblock %}
+
+{% block acciones %}
+  {% if solo_abiertas %}
+    <a class="boton" href="/analisis/ranking/tramos?todas=1">Incluir las cerradas</a>
+  {% else %}
+    <a class="boton" href="/analisis/ranking/tramos">Solo las abiertas</a>
+  {% endif %}
+{% endblock %}
+
+{% block contenido %}
+
+  {% if not hay_matriz %}
+    <div class="aviso atencion">
+      No hay matriz configurada. Créala con
+      <code>python -m backend.consola init-db</code>.
+    </div>
+  {% elif total == 0 %}
+    <div class="aviso info">
+      <strong>No hay licitaciones abiertas para puntuar.</strong>
+      {% if solo_abiertas %}
+        Las que ya cerraron están con «Incluir las cerradas».
+      {% endif %}
+    </div>
+  {% else %}
+
+    <p class="tenue">
+      {{ total }} licitaciones{% if solo_abiertas %} abiertas{% endif %}.
+    </p>
+
+    {% for tramo, filas in grupos.items() %}
+      <div class="tarjeta">
+        <div class="entre">
+          <h2 class="mb0">{{ tramo }}</h2>
+          <span class="tenue pequeno">{{ filas|length }}</span>
+        </div>
+
+        <table class="tabla pequeno">
+          <thead>
+            <tr>
+              <th style="width:4.5rem">Nota</th>
+              <th>Licitación</th>
+              <th>Organismo</th>
+              <th style="text-align:right">Monto</th>
+              <th style="text-align:right">Cierra</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in filas %}
+              <tr>
+                <td>
+                  {% if f.nota is not none %}
+                    <strong class="{{ 'ok' if f.recomendacion == 'conviene' else ('critico' if f.recomendacion == 'no_conviene' else '') }}">
+                      {{ f.nota }}
+                    </strong>
+                    <div class="tenue" style="font-size:.75em">{{ f.cobertura }} % cob.</div>
+                  {% else %}
+                    <span class="tenue">—</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <a href="/analisis/{{ f.codigo }}">{{ f.titulo[:72] }}</a>
+                  <div class="tenue">{{ f.codigo }}</div>
+                  {% if f.decision %}
+                    <span class="etiqueta {{ 'ok' if f.decision == 'postular' else '' }}">
+                      {{ 'se postula' if f.decision == 'postular' else 'descartada' }}
+                    </span>
+                  {% endif %}
+                </td>
+                <td class="tenue">{{ f.organismo[:38] }}</td>
+                <td style="text-align:right">
+                  {% if f.monto %}${{ "{:,}".format(f.monto|int)|replace(",", ".") }}{% else %}—{% endif %}
+                </td>
+                <td style="text-align:right">
+                  {% if f.dias_para_cierre is none %}
+                    <span class="tenue">—</span>
+                  {% elif f.dias_para_cierre < 0 %}
+                    <span class="tenue">cerró</span>
+                  {% else %}
+                    {{ f.dias_para_cierre }} días
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endfor %}
+
+    <div class="tarjeta">
+      <h2>Cómo leer esto</h2>
+      <ul class="pequeno">
+        <li>
+          <strong>La cobertura importa tanto como la nota.</strong> Un 80 que
+          cubre el 40 % de los pesos dice mucho menos que un 65 que cubre el
+          90 %. Para subir la cobertura hay que cargar las bases y puntuar a
+          mano lo que falta.
+        </li>
+        <li>
+          <strong>El tramo «sin monto publicado» es el más grande</strong> y no
+          es un error: la API no entrega el monto en 7 de cada 10 licitaciones.
+          Suele estar en las bases, y al cargarlas estas licitaciones se mueven
+          a su tramo real.
+        </li>
+        <li>
+          <strong>La nota ordena; no decide.</strong> Entrar en una licitación
+          y pulsar Postular o Descartar sigue siendo cosa de una persona.
+        </li>
+      </ul>
+    </div>
+
+  {% endif %}
+
+{% endblock %}

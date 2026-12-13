@@ -257,6 +257,12 @@ def preparar_base_de_datos() -> None:
         resultado = importar_demo(solo_si_vacio=True)
         if resultado["licitaciones"]:
             ok(f"{resultado['licitaciones']} licitaciones reales cargadas")
+            # Lo que aporta cada modulo: analisis, chat, equipo, decisiones.
+            # Sin decirlo, parecia que solo se cargaban las licitaciones y que
+            # las demas pantallas estaban vacias por un error.
+            filas = sum((resultado.get("aportes") or {}).values())
+            if filas:
+                ok(f"{filas} filas de ejemplo en las demas pantallas")
         else:
             aviso("No habia datos de ejemplo que cargar.")
 

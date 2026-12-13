@@ -201,13 +201,47 @@ def _buscar_licitacion(codigo: str):
         )
 
 
+def _listar_licitaciones() -> list:
+    """Todas las licitaciones, en UNA consulta.
+
+    El ranking de M3 puntua 136 licitaciones de una vez. Pidiendolas de a una
+    por `buscar` se abrian 136 sesiones de base de datos para lo mismo.
+    """
+    from backend.modulos.m1_radar.models import Licitacion
+    from backend.nucleo.catalogo import FichaResumen
+    from backend.nucleo.db import sesion
+
+    with sesion() as s:
+        return [
+            FichaResumen(
+                clave=lic.codigo,
+                titulo=lic.nombre or lic.codigo,
+                url_interna=f"/radar/licitaciones/{lic.codigo}",
+                url_externa=lic.url_mercado_publico,
+                datos={
+                    "organismo": lic.nombre_organismo or "",
+                    "organismo_id": lic.organismo_id,
+                    "estado_seguimiento": lic.estado_seguimiento,
+                    "fecha_cierre": lic.fecha_cierre,
+                    "monto_estimado": lic.monto_estimado,
+                    "puntaje_radar": lic.puntaje_perfil,
+                    "palabras_radar": list(
+                        (lic.coincidencias or {}).get("palabras", [])
+                    ),
+                },
+            )
+            for lic in s.execute(select(Licitacion)).scalars()
+        ]
+
+
 def registrar_suscripciones() -> None:
     """Se llama al montar el modulo. Aqui se declara lo que M1 aporta al resto."""
-    from backend.nucleo.catalogo import registrar_buscador
+    from backend.nucleo.catalogo import registrar_buscador, registrar_listador
     from backend.nucleo.pendientes import registrar_contador
 
     # Otros modulos pueden mostrar una licitacion sin conocer a M1.
     registrar_buscador("licitacion", _buscar_licitacion)
+    registrar_listador("licitacion", _listar_licitaciones)
 
     registrar_contador(
         "Cambios criticos de licitaciones sin revisar",

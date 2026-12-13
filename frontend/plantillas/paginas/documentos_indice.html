@@ -1,0 +1,85 @@
+{% extends "base/base.html" %}
+
+{% block subtitulo %}
+  <p class="suave">
+    Las bases y anexos de cada licitación. Primero las que ya tienen archivos:
+    es donde se puede trabajar.
+  </p>
+{% endblock %}
+
+{% block contenido %}
+
+  <div class="rejilla cols-2">
+    <div class="tarjeta">
+      <strong>{{ con_documentos }}</strong>
+      <span>licitaciones con documentos</span>
+    </div>
+    <div class="tarjeta">
+      <strong>{{ filas|length }}</strong>
+      <span>licitaciones en el sistema</span>
+    </div>
+  </div>
+
+  {% if con_documentos == 0 %}
+    <div class="aviso info">
+      <strong>Todavía no hay documentos cargados.</strong>
+      Entra en cualquier licitación y pulsa <em>Traer anexos del portal</em>, o
+      arrastra los archivos a mano.
+    </div>
+  {% endif %}
+
+  <div class="tarjeta">
+    <table class="tabla pequeno">
+      <thead>
+        <tr>
+          <th>Licitación</th>
+          <th>Organismo</th>
+          <th style="text-align:right">Archivos</th>
+          <th style="text-align:right">Con texto</th>
+          <th style="text-align:right">Peso</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in filas %}
+          <tr>
+            <td>
+              <a href="/documentos/{{ f.codigo }}">{{ f.titulo[:68] }}</a>
+              <div class="tenue">{{ f.codigo }}</div>
+            </td>
+            <td class="tenue">{{ f.organismo[:34] }}</td>
+            <td style="text-align:right">
+              {% if f.total %}<strong>{{ f.total }}</strong>{% else %}<span class="tenue">—</span>{% endif %}
+            </td>
+            <td style="text-align:right">
+              {% if f.total %}
+                {% if f.con_texto == f.total %}
+                  <span class="etiqueta ok">{{ f.con_texto }}</span>
+                {% else %}
+                  <span class="etiqueta atencion" title="Los que no tienen texto son PDF escaneados: la IA los lee igual, como PDF">
+                    {{ f.con_texto }} de {{ f.total }}
+                  </span>
+                {% endif %}
+              {% else %}
+                <span class="tenue">—</span>
+              {% endif %}
+            </td>
+            <td style="text-align:right" class="tenue">
+              {% if f.bytes %}{{ (f.bytes / 1024 / 1024)|round(1) }} MB{% else %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Sobre la columna «con texto»</h2>
+    <p class="pequeno">
+      Un archivo sin texto extraíble <strong>no está roto</strong>: es un PDF
+      escaneado, que en este rubro es lo habitual. La IA los lee igual, enviando
+      el PDF directo en vez del texto. Lo que no se puede con ellos es buscar
+      por palabra dentro del documento.
+    </p>
+  </div>
+
+{% endblock %}

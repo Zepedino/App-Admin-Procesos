@@ -34,12 +34,19 @@
       <a href="/radar/sincronizaciones" class="{{ 'activo' if '/radar/sincronizaciones' in ruta_actual }}">Sincronizaciones</a>
 
       <div class="nav-grupo">Documentos e IA</div>
+      <a href="/documentos/" class="{{ 'activo' if ruta_actual.startswith('/documentos') }}">Documentos</a>
       <a href="/analisis/" class="{{ 'activo' if ruta_actual == '/analisis/' or (ruta_actual.startswith('/analisis') and 'competencia' not in ruta_actual) }}">
         Análisis y chat</a>
+      <a href="/analisis/ranking/tramos" class="{{ 'activo' if 'ranking' in ruta_actual }}">
+        Ranking</a>
       <a href="/analisis/competencia/historial" class="{{ 'activo' if 'competencia' in ruta_actual }}">
         Competencia</a>
       <a href="/analisis/matriz/criterios" class="{{ 'activo' if 'matriz' in ruta_actual }}">
         Matriz de decisión</a>
+
+      <div class="nav-grupo">Equipo (M4)</div>
+      <a href="/pipeline/" class="{{ 'activo' if ruta_actual.startswith('/pipeline') }}">
+        Equipo y caja</a>
 
       <div class="nav-grupo">Procesos (M0)</div>
       <a href="/procesos/" class="{{ 'activo' if ruta_actual == '/procesos/' }}">Procedimientos</a>

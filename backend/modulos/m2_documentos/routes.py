@@ -29,6 +29,48 @@ log = obtener_logger(__name__)
 router = APIRouter(tags=["M2 Documentos"])
 
 
+@router.get("/", response_class=HTMLResponse)
+def indice(
+    request: Request, s: Session = Depends(dependencia_sesion)
+) -> HTMLResponse:
+    """Donde hay documentos y donde no.
+
+    Sin esta pantalla habia que saberse el codigo de una licitacion para
+    llegar a sus archivos: /documentos/ devolvia 404.
+    """
+    from backend.nucleo.catalogo import listar
+
+    con_docs = {f.clave: f for f in (listar("documentos_indice") or [])}
+    licitaciones = listar("licitacion") or []
+
+    filas = []
+    for f in licitaciones:
+        docs = con_docs.get(f.clave)
+        filas.append(
+            {
+                "codigo": f.clave,
+                "titulo": f.titulo,
+                "organismo": f.datos.get("organismo") or "",
+                "fecha_cierre": f.datos.get("fecha_cierre"),
+                "total": (docs.datos.get("total") if docs else 0),
+                "con_texto": (docs.datos.get("con_texto") if docs else 0),
+                "bytes": (docs.datos.get("bytes") if docs else 0),
+            }
+        )
+
+    # Primero las que ya tienen archivos: es donde se puede trabajar.
+    filas.sort(key=lambda x: (-x["total"], x["codigo"]))
+    return plantillas.TemplateResponse(
+        request,
+        "paginas/documentos_indice.html",
+        {
+            "filas": filas,
+            "con_documentos": sum(1 for f in filas if f["total"]),
+            "titulo": "Documentos",
+        },
+    )
+
+
 @router.get("/{codigo}", response_class=HTMLResponse)
 def ficha_documentos(
     request: Request, codigo: str, s: Session = Depends(dependencia_sesion)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from backend.modulos.m3_analisis.jobs import registrar_suscripciones
 from backend.modulos.m3_analisis.routes import router
 from backend.nucleo.registro import EstadoModulo, Modulo
 
@@ -19,6 +20,7 @@ MODULO = Modulo(
     requisitos=("RF-3.1", "RF-3.3", "RF-3.4", "RF-3.6"),
     depende_de=("m2_documentos",),
     router=router,
+    registrar_suscripciones=registrar_suscripciones,
     notas=(
         "El scoring go/no-go (RF-3.4) esta construido con los criterios del PRD "
         "y pesos editables en pantalla. Los pesos siguen siendo un borrador: "

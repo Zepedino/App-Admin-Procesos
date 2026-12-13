@@ -339,16 +339,19 @@ _CRITERIOS_INICIALES = [
         "ayuda": "Tamaño del contrato. Ajusta el mínimo y el ideal a la empresa.",
     },
     {
-        "codigo": "dias_para_preparar", "nombre": "Tiempo para preparar la oferta",
-        "peso": 10.0, "regla": "dias_para_preparar",
-        "parametros": {"justo": 5, "comodo": 20}, "orden": 3,
-        "ayuda": "Días hasta el cierre. Poco tiempo es una oferta peor, no solo apuro.",
+        "codigo": "experiencia", "nombre": "Experiencia que exigen vs la que hay",
+        "peso": 15.0, "orden": 3,
+        "ayuda": (
+            "Mira en las bases la experiencia mínima y el equipo exigido, y "
+            "compáralo con lo que la consultora puede acreditar hoy. 100 = se "
+            "cumple de sobra; 0 = no se alcanza."
+        ),
     },
     {
-        "codigo": "plazo_ejecucion", "nombre": "Plazo de ejecución", "peso": 5.0,
-        "regla": "plazo_ejecucion", "parametros": {"corto": 180, "ideal": 720},
-        "orden": 4,
-        "ayuda": "Un contrato largo da continuidad de carga al equipo.",
+        "codigo": "dias_para_preparar", "nombre": "Tiempo para preparar la oferta",
+        "peso": 10.0, "regla": "dias_para_preparar",
+        "parametros": {"justo": 5, "comodo": 20}, "orden": 4,
+        "ayuda": "Días hasta el cierre. Poco tiempo es una oferta peor, no solo apuro.",
     },
     {
         "codigo": "reclamos_pago", "nombre": "El organismo paga a tiempo",
@@ -357,60 +360,90 @@ _CRITERIOS_INICIALES = [
         "ayuda": "Reclamos por incumplir el plazo de pago, de la ficha del portal.",
     },
     {
-        "codigo": "competencia", "nombre": "Competencia esperada", "peso": 10.0,
-        "regla": "competencia", "parametros": {"muchos": 8}, "orden": 6,
+        "codigo": "capacidad", "nombre": "Capacidad disponible", "peso": 10.0,
+        "regla": "capacidad", "parametros": {"necesita": 1}, "orden": 6,
+        "ayuda": "Cuánta gente libre hay. Sale de la pantalla de Equipo.",
+    },
+    {
+        "codigo": "competencia", "nombre": "Competencia esperada", "peso": 5.0,
+        "regla": "competencia", "parametros": {"muchos": 8}, "orden": 7,
         "ayuda": "Cuántos suelen presentarse. Sale de los cuadros de ofertas leídos.",
     },
     {
-        "codigo": "experiencia", "nombre": "Experiencia que exigen vs la que hay",
-        "peso": 15.0, "orden": 7,
+        "codigo": "plazo_ejecucion", "nombre": "Plazo de ejecución", "peso": 5.0,
+        "regla": "plazo_ejecucion", "parametros": {"corto": 180, "ideal": 720},
+        "orden": 8,
+        "ayuda": "Un contrato largo da continuidad de carga al equipo.",
+    },
+    {
+        "codigo": "caja", "nombre": "Caja para aguantar hasta cobrar", "peso": 5.0,
+        "regla": "caja", "parametros": {"meses_sin_cobrar": 2}, "orden": 9,
         "ayuda": (
-            "Mira en las bases la experiencia mínima y el equipo exigido, y "
-            "compáralo con lo que la consultora puede acreditar hoy. 100 = se "
-            "cumple de sobra; 0 = no se alcanza."
+            "Cuánto hay que financiar antes del primer estado de pago, contra "
+            "la caja configurada en Equipo. Es un cálculo de M6 simulado a mano."
         ),
     },
     {
-        "codigo": "capacidad", "nombre": "Capacidad disponible en el periodo",
-        "peso": 10.0, "orden": 8,
-        "ayuda": (
-            "¿Hay equipo libre en esas fechas? Lo pone una persona hasta que "
-            "exista M4, que es quien tendrá el calendario de carga."
-        ),
-    },
-    {
-        "codigo": "margen", "nombre": "Margen esperado", "peso": 5.0, "orden": 9,
+        "codigo": "margen", "nombre": "Margen esperado", "peso": 5.0, "orden": 10,
         "ayuda": (
             "Monto contra costo estimado. Lo pone una persona hasta que exista "
-            "M8, que es quien tendrá el histórico de horas y costos."
+            "M8, que es quien tendrá el histórico de horas y costos. No se "
+            "simula: un margen inventado parece información y no lo es."
         ),
     },
 ]
 
 
 def _sembrar_matriz(s) -> int:
-    """Crea la matriz de decisión inicial si no hay ninguna."""
+    """Crea la matriz inicial, o le añade los criterios que falten.
+
+    Es idempotente por codigo: si la matriz ya existe, solo agrega los
+    criterios nuevos y NO toca los pesos que alguien haya ajustado. Eso puede
+    dejar el total por encima de 100, y la pantalla lo avisa — preferible a
+    renormalizar en silencio y que los pesos de la empresa cambien solos.
+    """
     from sqlalchemy import select
 
     from backend.modulos.m3_analisis.models import CriterioDecision, MatrizDecision
 
-    if s.execute(select(MatrizDecision)).first():
-        return 0
+    matriz = s.execute(select(MatrizDecision)).scalars().first()
+    if matriz is None:
+        matriz = MatrizDecision(
+            nombre="Matriz de decisión (borrador)",
+            activa=True,
+            descripcion=(
+                "Punto de partida con los criterios del PRD RF-3.4. AJUSTAR los "
+                "pesos con Daniela: el sistema no sabe qué importa en esta empresa."
+            ),
+        )
+        s.add(matriz)
+        s.flush()
 
-    matriz = MatrizDecision(
-        nombre="Matriz de decisión (borrador)",
-        activa=True,
-        descripcion=(
-            "Punto de partida con los criterios del PRD RF-3.4. AJUSTAR los "
-            "pesos con Daniela: el sistema no sabe qué importa en esta empresa."
-        ),
-    )
-    s.add(matriz)
-    s.flush()
-
-    for c in _CRITERIOS_INICIALES:
+    existentes = {
+        c.codigo
+        for c in s.execute(
+            select(CriterioDecision).where(CriterioDecision.matriz_id == matriz.id)
+        ).scalars()
+    }
+    nuevos = [c for c in _CRITERIOS_INICIALES if c["codigo"] not in existentes]
+    for c in nuevos:
         s.add(CriterioDecision(matriz_id=matriz.id, **c))
-    return len(_CRITERIOS_INICIALES)
+
+    # Un criterio que se ponia a mano y ahora TIENE regla se asciende solo.
+    # Es el caso de capacidad cuando aparecio M4: seguir pidiendola a mano
+    # teniendo el dato seria deshonesto. El peso no se toca: ese es de la
+    # empresa, la fuente del dato no.
+    por_codigo = {c["codigo"]: c for c in _CRITERIOS_INICIALES if c.get("regla")}
+    for fila in s.execute(
+        select(CriterioDecision).where(CriterioDecision.matriz_id == matriz.id)
+    ).scalars():
+        receta = por_codigo.get(fila.codigo)
+        if receta and not fila.regla:
+            fila.regla = receta["regla"]
+            fila.parametros = receta.get("parametros") or {}
+            fila.ayuda = receta.get("ayuda") or fila.ayuda
+
+    return len(nuevos)
 
 
 def cmd_sync_dia(args: argparse.Namespace) -> int:

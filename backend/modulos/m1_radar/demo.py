@@ -179,6 +179,13 @@ def exportar(destino: Path | None = None, *, limite: int | None = None) -> dict:
             ],
         }
 
+    # Cada modulo aporta lo suyo por el registro del nucleo. M1 no puede
+    # importar las tablas de M3 ni de M4, asi que no las conoce: solo recoge
+    # lo que hayan registrado.
+    from backend.nucleo.demo import exportar_aportes
+
+    datos["aportes"] = exportar_aportes()
+
     archivo.write_text(
         json.dumps(datos, ensure_ascii=False, indent=1), encoding="utf-8"
     )
@@ -187,6 +194,7 @@ def exportar(destino: Path | None = None, *, limite: int | None = None) -> dict:
         "licitaciones": len(datos["licitaciones"]),
         "organismos": len(datos["organismos"]),
         "perfiles": len(datos["perfiles"]),
+        "aportes": ", ".join(sorted(datos["aportes"])) or "ninguno",
         "kb": round(archivo.stat().st_size / 1024),
     }
     log.info("datos de demostracion exportados", extra=resumen)
@@ -206,7 +214,9 @@ def importar(origen: Path | None = None, *, solo_si_vacio: bool = True) -> dict:
     from backend.modulos.m1_radar.services import guardar_detalle
 
     archivo = origen or ruta_demo()
-    resumen = {"licitaciones": 0, "organismos": 0, "perfiles": 0, "omitido": False}
+    resumen: dict[str, Any] = {
+        "licitaciones": 0, "organismos": 0, "perfiles": 0, "omitido": False,
+    }
 
     if not archivo.exists():
         log.info("no hay datos de demostracion que cargar", extra={"archivo": str(archivo)})
@@ -249,6 +259,12 @@ def importar(origen: Path | None = None, *, solo_si_vacio: bool = True) -> dict:
         except Exception:
             log.exception("no se pudo cargar una licitacion de demo",
                           extra={"codigo": entrada.get("codigo")})
+
+    # Y al final lo que aporta cada modulo. Va DESPUES de las licitaciones
+    # porque todo se referencia por codigo de licitacion.
+    from backend.nucleo.demo import importar_aportes
+
+    resumen["aportes"] = importar_aportes(datos.get("aportes") or {})
 
     log.info("datos de demostracion cargados", extra=resumen)
     return resumen
