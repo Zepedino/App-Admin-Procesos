@@ -12,6 +12,20 @@ contrato se cierra con su rentabilidad real calculada.
 
 ---
 
+## Qué se ve
+
+![La bandeja del día](documentos/capturas/presentacion/01-bandeja-del-dia.png)
+
+Las **21 capturas** están en
+[`documentos/capturas/`](documentos/capturas/) — `presentacion/` con el
+recorrido completo y `desarrollo/` con las pantallas internas.
+
+Para entender qué hace y por qué sirve, de corrido y con imágenes:
+**[`documentos/FUNCIONALIDADES.md`](documentos/FUNCIONALIDADES.md)**. Es el
+entregable, y trae también cómo se usa paso a paso.
+
+---
+
 ## Cómo abrir la aplicación
 
 **Windows:** doble clic en **`Iniciar aplicacion.bat`**

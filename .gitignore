@@ -36,3 +36,6 @@ Thumbs.db
 # Se regeneran con un comando, y versionarlos llenaría el historial de
 # archivos de 400 KB que cambian entero en cada corrida.
 informe/
+# Las capturas SI se versionan, pero en documentos/capturas/: son parte del
+# entregable y se ven en GitHub. informe/ es salida regenerable del comando.
+

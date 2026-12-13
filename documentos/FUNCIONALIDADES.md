@@ -18,6 +18,65 @@ digitarse en ningún punto.
 
 ---
 
+## Para qué sirve esto, en concreto
+
+Tres cosas que hoy cuestan trabajo o no se hacen, y que el sistema cambia.
+
+### 1. Dejar de perder licitaciones que ni se vieron
+
+En 8.132 licitaciones de siete días hábiles, el filtro por palabras clave
+capturó **cero** del SERVIU, que es el cliente principal. No porque no las
+hubiera: el SERVIU las titula «Fiscalización Técnica de Obras», no «inspección
+técnica», y algunas se llaman solo «LP 110-2026», que ninguna palabra clave
+encontraría jamás.
+
+Con la vigilancia por organismo aparecieron **40 licitaciones** que antes eran
+invisibles, y cuesta **13 llamadas de las 10.000** diarias.
+
+Una sola licitación recuperada paga el sistema entero.
+
+### 2. Decidir con el dato, no con la impresión
+
+La API **no entrega el monto en el 69 % de los casos** (94 de 138) y **nunca**
+dice si la visita a terreno es obligatoria: el campo existe y llega vacío en
+las 138. Las dos cosas están en las bases, y hasta ahora había que leerlas.
+
+Si la visita es obligatoria y no se va, la oferta queda fuera. Eso es una
+licitación perdida por no haber abierto un PDF.
+
+### 3. Saber con qué se gana antes de escribir la propuesta
+
+El caso real: se perdió por **17,70 puntos**, el que perdió era **$2,2 millones
+más barato**, y **ningún precio habría dado vuelta esa licitación** porque el
+precio pesaba 10 % y ya tenía el máximo. La distancia estaba en experiencia
+profesional y metodología.
+
+Esa conclusión cambia dónde se invierte el esfuerzo en la próxima propuesta.
+Con una sola acta ya es útil; con quince, dice qué pide cada organismo.
+
+---
+
+## Hacia dónde puede crecer
+
+Lo construido es la base de algo más grande, y el diseño ya lo contempla: cada
+módulo se agrega creando su paquete y registrándolo, sin tocar el núcleo. Hay
+pruebas que fallan si alguien rompe esa regla.
+
+| Lo que viene | Qué habilita | Qué falta |
+|---|---|---|
+| **Seguimiento de adjudicaciones** | Precio de la competencia al día, sin trabajo manual | Nada técnico: sale de la API que ya se usa |
+| **Más actas leídas** | Qué pide cada organismo y cuánto pesa el precio ahí | Volumen: una licitación trabajada a la vez |
+| **Puesta en marcha al ganar (M5)** | Que los primeros diez días no dependan de la memoria | Saber qué hacen hoy en esos diez días |
+| **Flujo de caja (M6)** | Cuándo entra la plata de cada contrato | Si SERVIU y Servicio de Salud son dos clientes |
+| **Multas y descuentos (M7)** | Alerta antes de que venza el plazo, no después | Nada: depende de M5 y M6 |
+| **App de terreno (M8)** | El informe de visita se escribe una vez, en obra | Definir retención de datos (Ley 21.719) |
+
+Tres de esas cinco esperan **una conversación**, no código. Esa es la
+diferencia entre un sistema a medio construir y uno que está esperando
+decisiones del negocio.
+
+---
+
 ## Todo lo que hace, en una página
 
 Cada fila es una funcionalidad construida y probada. Más abajo cada una tiene
@@ -96,6 +155,9 @@ esto de una demo bonita:
 
 ## 1. Radar: encuentra las licitaciones que importan
 
+![La bandeja del día: lo que hay que mirar hoy](capturas/presentacion/01-bandeja-del-dia.png)
+*La bandeja del día: lo que hay que mirar hoy.*
+
 Sincroniza Mercado Público todos los días y filtra lo que calza con el perfil
 de la consultora.
 
@@ -134,6 +196,9 @@ de las 10.000 diarias.
 
 ## 2. Documentos: las bases dentro del sistema
 
+![Dónde hay bases cargadas y dónde no](capturas/presentacion/06-documentos.png)
+*Dónde hay bases cargadas y dónde no.*
+
 | Qué hace | Detalle |
 |---|---|
 | Carga manual, para lo que no está en el portal | Arrastrar y soltar varios archivos a la vez (lo del portal lo trae solo la sección 3) |
@@ -156,6 +221,9 @@ que un dato extraído por IA pueda citar *dónde* lo leyó.
 ---
 
 ## 3. Descarga los anexos del portal, sola
+
+![Los anexos bajados del portal, con su versión y su hash](capturas/presentacion/07-anexos.png)
+*Los anexos bajados del portal, con su versión y su hash.*
 
 Un botón en cada licitación baja **todos sus anexos** desde Mercado Público y
 los deja dentro de la aplicación, listos para el análisis y el chat.
@@ -199,6 +267,9 @@ tope de licitaciones por día.
 
 ## 4. Y de la ficha: lo que la API no entrega
 
+![La ficha, con enlace directo a Mercado Público](capturas/presentacion/03-ficha-licitacion.png)
+*La ficha, con enlace directo a Mercado Público.*
+
 El mismo conector lee la ficha pública y guarda datos que no están en la API:
 
 | Qué trae | Por qué importa |
@@ -218,6 +289,9 @@ persona.
 ---
 
 ## 5. Análisis con IA: saca lo que la API no da
+
+![Cada dato con el documento y la página de donde salió](capturas/presentacion/08-analisis-ia.png)
+*Cada dato con el documento y la página de donde salió.*
 
 Lee las bases cargadas y extrae lo que no viene en Mercado Público.
 
@@ -270,6 +344,9 @@ usa esta vía cuando no hay texto, porque consume muchos más recursos.
 ---
 
 ## 6. Por qué ganó quien ganó
+
+![El histórico de la competencia](capturas/presentacion/12-competencia.png)
+*El histórico de la competencia.*
 
 La API entrega el titular: quién se adjudicó, por cuánto y cuántos se
 presentaron. **El acta de evaluación entrega lo que explica el resultado**, y
@@ -350,6 +427,9 @@ guardar.
 
 ## 7. Con qué se presentó cada oferente
 
+![Dónde se abrió la distancia, y si el precio podía darlo vuelta](capturas/presentacion/13-comparacion-oferentes.png)
+*Dónde se abrió la distancia, y si el precio podía darlo vuelta.*
+
 El puntaje dice **cuánto** sacó cada uno. Esto dice **con qué**: qué equipo
 propuso, qué metodología ofreció y dónde el acta le objeta algo. Es lo que
 sirve para preparar la propuesta siguiente en el mismo organismo.
@@ -410,6 +490,9 @@ previstos y recorta cualquier RUT antes de guardar.
 ---
 
 ## 8. ¿Conviene postular? La matriz de decisión
+
+![La empresa pone los pesos; el sistema puntúa](capturas/presentacion/10-matriz-decision.png)
+*La empresa pone los pesos; el sistema puntúa.*
 
 La empresa define **con qué criterios y con qué peso** se puntúa una
 licitación. El sistema puntúa solo lo que puede, pide a mano lo que no, y
@@ -488,6 +571,9 @@ falta es la fuente que lo alimente.
 
 ## 9. Ranking: cuáles mirar primero, por tramo
 
+![Las 138 licitaciones agrupadas por tramo de monto](capturas/presentacion/11-ranking.png)
+*Las 138 licitaciones agrupadas por tramo de monto.*
+
 Las licitaciones puntuadas y ordenadas, **agrupadas por tramo de monto**.
 
 Ranquear todo junto no sirve, y esto no es un detalle de presentación: el
@@ -522,6 +608,9 @@ para todas —equipo, caja, competencia típica— se lee una vez y no 136.
 ---
 
 ## 10. Equipo y capacidad: ¿hay con quién tomarla?
+
+![Quién está libre y cuánta caja hay](capturas/presentacion/14-equipo-y-caja.png)
+*Quién está libre y cuánta caja hay.*
 
 En este rubro una licitación suele necesitar **una persona**. Así que la
 capacidad no es un cálculo fino de horas: es cuánta gente activa está libre.
@@ -571,6 +660,9 @@ dato» en vez de puntuar cero. No es lo mismo no tener caja que no haberlo dicho
 
 ## 11. Chat sobre una licitación
 
+![Responde solo con las bases, y cita documento y página](capturas/presentacion/09-chat-gemini.png)
+*Responde solo con las bases, y cita documento y página.*
+
 Se elige una licitación y se le pregunta en lenguaje normal. Responde **solo con
 los documentos cargados** y cita documento y página.
 
@@ -591,6 +683,9 @@ que no sabe.
 ---
 
 ## 12. Procesos documentados
+
+![Cada flujo, escrito y publicado en la app](capturas/presentacion/15-procedimientos.png)
+*Cada flujo, escrito y publicado en la app.*
 
 El problema de origen del levantamiento era que los procesos no estaban escritos.
 
@@ -660,18 +755,81 @@ el navegador. La primera vez tarda uno o dos minutos; después, cinco segundos.
 
 No hace falta escribir ningún comando.
 
+### El día a día, paso a paso
+
+Una licitación recorre siempre el mismo camino. Todo se hace con botones; no
+hay que escribir comandos.
+
+**1. Abrir la Bandeja del día.** Trae lo que llegó anoche y todavía no se
+revisa. Cuando no queda nada aquí, el día está al día. Cada fila muestra
+organismo, monto, cuánto falta para el cierre y por qué entró al radar.
+
+**2. Mirar la ficha.** El código enlaza directo a Mercado Público (↗), por si
+se quiere ver el original. La ficha del sistema trae además lo que la API no
+da: cuántos reclamos por atraso en los pagos acumula ese organismo y en qué
+plazo paga.
+
+**3. Si interesa, «Descargar los anexos del portal».** Baja solo todos los
+archivos, uno a uno y con pausa entre ellos. Una licitación con 20 anexos
+tarda un par de minutos y avisa en pantalla mientras trabaja.
+
+**4. «Analizar con IA».** Saca de las bases el monto, la visita a terreno, la
+garantía y los documentos exigidos. Cada dato aparece con **el archivo y la
+página** de donde salió, y se puede corregir a mano: la corrección queda
+registrada.
+
+**5. Preguntar lo que falte.** El chat responde solo con los documentos
+cargados y cita la página. Si algo no está, lo dice.
+
+**6. Mirar la nota de la matriz.** El sistema puntúa con los pesos que puso la
+empresa y dice **dónde se cae** y **cuánto peso alcanzó a cubrir**. Los
+criterios que todavía no tienen dato se puntúan a mano, con una ayuda de qué
+mirar.
+
+**7. Decidir: «Postular» o «Descartar».** El motivo es obligatorio. Sin él no
+se puede revisar después, contra lo que pasó de verdad, si la decisión fue
+buena.
+
+**8. Después del cierre: «Leer el acta de evaluación».** Reconstruye los
+puntajes de cada oferente, y «Leer las propuestas del acta» agrega con qué se
+presentó cada uno. Ahí es donde «perdimos» se convierte en «perdimos 12,75
+puntos en experiencia profesional».
+
+### Las cuatro pantallas que se usan a diario
+
+| Pantalla | Para qué | Cuándo |
+|---|---|---|
+| **Bandeja del día** | Lo que llegó y falta revisar | Cada mañana |
+| **Ranking** | Cuáles mirar primero, agrupadas por tramo de monto | Al planificar la semana |
+| **Matriz de decisión** | Ajustar los pesos cuando cambia la estrategia | De vez en cuando |
+| **Competencia** | Con qué se gana en cada organismo | Antes de escribir una propuesta |
+
+### Si algo falla
+
+Ningún trabajo falla en silencio: cada error aparece en pantalla y dice qué
+hacer. Para revisar el estado del sistema, un solo comando:
+
+```
+python -m backend.consola doctor --probar-api
+```
+
+Comprueba el entorno, la cuota del día y que el ticket funcione de verdad —que
+no es obvio: **un ticket mal copiado hace que la API responda HTTP 200**, no un
+error, así que sin esta prueba el sistema parecería andar bien y simplemente no
+traería nada.
+
 ### Todas las pantallas abren con contenido
 
-Una instalación nueva no arranca vacía. Se cargan **136 licitaciones reales**
-más 38 filas de trabajo ya hecho, y se verificó pantalla por pantalla —doce de
-doce— sobre una base creada desde cero:
+Una instalación nueva no arranca vacía. Se cargan **138 licitaciones reales**
+más el trabajo ya hecho sobre ellas, y se verificó pantalla por pantalla sobre
+una base creada desde cero:
 
 | Pantalla | Qué trae |
 |---|---|
-| Licitaciones y bandeja | 136 licitaciones reales, 32 organismos |
+| Licitaciones y bandeja | 138 licitaciones reales, 32 organismos |
 | Documentos | El índice, con dónde hay archivos y dónde no |
-| Análisis y chat | 2 licitaciones analizadas y **18 preguntas con su respuesta** |
-| Competencia | Un acta leída, con los puntajes de los dos oferentes |
+| Análisis y chat | 2 licitaciones analizadas y **9 preguntas con su respuesta** |
+| Competencia | Un acta leída, con los puntajes y el perfil de los dos oferentes |
 | Ranking | Los cinco tramos poblados |
 | Matriz de decisión | Los 10 criterios, con una decisión registrada |
 | Equipo y caja | 5 personas con sus roles y la caja simulada |
@@ -681,10 +839,14 @@ se ve lo que ya se preguntó sobre ella.
 
 ### Qué no va al repositorio, y por qué
 
-Los **archivos** de los anexos no se versionan: son casi 10 MB y contienen
-RUT, domicilio y certificados de título de terceros —el portal publica los
-anexos de los competidores—. Lo derivado de ellos sí va, porque no arrastra
-nada de eso: el análisis, los datos extraídos y las citas son texto.
+Los **archivos** de los anexos no se versionan: son casi 10 MB y las actas
+traen el equipo completo de cada competidor con nombre y a veces RUT. Lo
+derivado de ellos sí va, porque no arrastra nada de eso: el análisis, los
+datos extraídos y las citas son texto.
+
+Las **capturas de pantalla sí** están en el repositorio, en
+[`capturas/`](capturas/): `presentacion/` con las 15 del recorrido y
+`desarrollo/` con las 6 internas.
 
 Y antes de versionarlo, todo pasa por el mismo filtro:
 
