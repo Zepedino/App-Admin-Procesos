@@ -18,6 +18,71 @@ digitarse en ningún punto.
 
 ---
 
+## Todo lo que hace, en una página
+
+Cada fila es una funcionalidad construida y probada. Más abajo cada una tiene
+su propia sección, con el detalle y las cifras.
+
+| # | Funcionalidad | En una frase |
+|---|---|---|
+| 1 | **Radar** | Sincroniza Mercado Público a diario y filtra lo que calza con el perfil |
+| 2 | **Documentos** | Las bases y anexos dentro del sistema, versionados por contenido |
+| 3 | **Descarga de anexos** | Baja sola todos los archivos de una licitación desde el portal |
+| 4 | **Ficha del portal** | Trae lo que la API no entrega: reclamos de pago, plazos, etapas |
+| 5 | **Análisis con IA** | Saca monto, visita obligatoria y garantías de las bases, con su cita |
+| 6 | **Por qué ganó quien ganó** | Lee el acta y el cuadro de ofertas: puntajes criterio a criterio |
+| 7 | **Matriz de decisión** | La empresa pone los pesos, el sistema puntúa y recomienda |
+| 8 | **Ranking por tramos** | Ordena las licitaciones comparándolas dentro de su tramo de monto |
+| 9 | **Equipo y capacidad** | Quién está libre y cuánta caja hay, para saber si se puede tomar |
+| 10 | **Chat sobre una licitación** | Preguntar en lenguaje normal; responde solo con las bases, citando |
+| 11 | **Procesos documentados** | Cada flujo tiene su procedimiento escrito, publicado en la app |
+| 12 | **Protecciones** | Cuota, ritmo, secretos, datos personales, auditoría |
+| 13 | **Base de datos** | El modelo único que permite que nada se digite dos veces |
+
+---
+
+## Las cifras
+
+Todas medidas contra la API real, el portal real y documentos reales.
+
+| Cifra | Qué significa |
+|---|---|
+| **8.132** licitaciones revisadas | 7 días hábiles de Mercado Público analizados |
+| **0** del SERVIU capturadas por palabras clave | El cliente principal era invisible para el filtro de texto |
+| **40** licitaciones del SERVIU recuperadas | Lo que aportó la vigilancia dirigida por organismo |
+| **13** llamadas de 10.000 | Lo que cuesta esa vigilancia al día |
+| **69 %** de licitaciones sin monto en la API | 94 de 136. El monto suele estar en las bases, y la IA lo saca |
+| **100 %** sin fecha de visita a terreno | 136 de 136. La API tiene el campo, pero llega vacío siempre. Si la visita es obligatoria y no se va, la oferta queda fuera |
+| **3 segundos** entre llamadas | Medido: con menos, el 85 % de las llamadas fallaba y reintentaba |
+| **0,19 segundos** para rankear 136 | El ranking completo, recalculado desde cero |
+| **27 tablas, 377 campos** | El modelo de datos |
+| **233 pruebas automáticas** | Incluidas las que impiden romper la arquitectura |
+
+---
+
+## Para armar la presentación
+
+Sugerencia de recorrido, que es el mismo que hace una licitación en el sistema:
+
+1. **El problema** — todo repartido entre el portal, correos, planillas y la memoria
+2. **Radar** — y el hallazgo del FTO, que es la mejor historia del proyecto
+3. **Descarga y documentos** — las bases entran solas
+4. **Análisis con IA** — el monto que la API no da, con su página de origen
+5. **Matriz y ranking** — qué mirar primero y por qué
+6. **Equipo y caja** — si hay con quién tomarla
+7. **Competencia** — por qué se perdió una licitación, con los puntajes
+8. **Qué falta** — y la distinción entre lo que espera una decisión y lo que no
+
+Dos diapositivas que vale la pena no saltarse, porque son las que distinguen
+esto de una demo bonita:
+
+- **«Un criterio sin dato no vale cero»** (sección 7). Es lo que hace que la
+  nota sea honesta en vez de parecer completa.
+- **«No encuentro eso en los documentos cargados»** (sección 10). Un chat que
+  rellena huecos con lo que suele pasar es peor que no tener chat.
+
+---
+
 ## 1. Radar: encuentra las licitaciones que importan
 
 Sincroniza Mercado Público todos los días y filtra lo que calza con el perfil
@@ -121,7 +186,7 @@ Los términos de uso se revisaron antes de construirlo: no prohíben automatizar
 sí prohíben sobrecargar la plataforma. De ahí el delay, la cola secuencial y el
 tope de licitaciones por día.
 
-## 3bis. Y de la ficha, lo que la API no entrega
+## 4. Y de la ficha: lo que la API no entrega
 
 El mismo conector lee la ficha pública y guarda datos que no están en la API:
 
@@ -141,7 +206,7 @@ persona.
 
 ---
 
-## 4. Análisis con IA: saca lo que la API no da
+## 5. Análisis con IA: saca lo que la API no da
 
 Lee las bases cargadas y extrae lo que no viene en Mercado Público.
 
@@ -193,7 +258,7 @@ usa esta vía cuando no hay texto, porque consume muchos más recursos.
 
 ---
 
-## 5. Por qué ganó quien ganó
+## 6. Por qué ganó quien ganó
 
 La API entrega el titular: quién se adjudicó, por cuánto y cuántos se
 presentaron. **El acta de evaluación entrega lo que explica el resultado**, y
@@ -272,7 +337,7 @@ guardar.
 
 ---
 
-## 6. ¿Conviene postular? La matriz de decisión
+## 7. ¿Conviene postular? La matriz de decisión
 
 La empresa define **con qué criterios y con qué peso** se puntúa una
 licitación. El sistema puntúa solo lo que puede, pide a mano lo que no, y
@@ -349,7 +414,7 @@ falta es la fuente que lo alimente.
 
 ---
 
-## 7. Ranking: cuáles mirar primero, por tramo
+## 8. Ranking: cuáles mirar primero, por tramo
 
 Las licitaciones puntuadas y ordenadas, **agrupadas por tramo de monto**.
 
@@ -384,7 +449,7 @@ para todas —equipo, caja, competencia típica— se lee una vez y no 136.
 
 ---
 
-## 8. Equipo y capacidad: ¿hay con quién tomarla?
+## 9. Equipo y capacidad: ¿hay con quién tomarla?
 
 En este rubro una licitación suele necesitar **una persona**. Así que la
 capacidad no es un cálculo fino de horas: es cuánta gente activa está libre.
@@ -432,7 +497,7 @@ dato» en vez de puntuar cero. No es lo mismo no tener caja que no haberlo dicho
 
 ---
 
-## 9. Chat sobre una licitación
+## 10. Chat sobre una licitación
 
 Se elige una licitación y se le pregunta en lenguaje normal. Responde **solo con
 los documentos cargados** y cita documento y página.
@@ -453,7 +518,7 @@ que no sabe.
 
 ---
 
-## 10. Procesos documentados
+## 11. Procesos documentados
 
 El problema de origen del levantamiento era que los procesos no estaban escritos.
 
@@ -465,7 +530,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 11. Lo que protege al usuario
+## 12. Lo que protege al usuario
 
 | Protección | Cómo funciona |
 |---|---|
@@ -480,7 +545,7 @@ El problema de origen del levantamiento era que los procesos no estaban escritos
 
 ---
 
-## 12. La base de datos del sistema
+## 13. La base de datos del sistema
 
 Todo lo anterior se apoya en un único modelo de datos. El modelo lo diseñó
 Carlos Zepeda, como parte de la aplicación conjunta que desarrolla junto a
